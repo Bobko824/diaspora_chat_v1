@@ -1,0 +1,1 @@
+String describePlatform() => 'web/other';
