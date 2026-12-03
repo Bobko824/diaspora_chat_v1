@@ -333,11 +333,7 @@ final TextEditingController _searchController = TextEditingController();
             ],
           ],
         ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _formatTime(message.sentAt),
-                              style: Theme.of(context).textTheme.labelSmall,
-                            ),
+                        
                           ],
                         ),
                       ),
