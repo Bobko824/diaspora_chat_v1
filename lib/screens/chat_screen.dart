@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/message.dart';
+import '../models/app_settings.dart';
+import 'settings_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -8,11 +10,15 @@ class ChatScreen extends StatefulWidget {
     required this.store,
     this.conversations = const <Conversation>[],
     this.initialConversationIndex = 0,
+    this.settings = const GabataSettings(),
+    this.onSettingsChanged,
   });
 
   final LiveMessageStore store;
   final List<Conversation> conversations;
   final int initialConversationIndex;
+  final GabataSettings settings;
+  final ValueChanged<GabataSettings>? onSettingsChanged;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -51,6 +57,19 @@ final TextEditingController _searchController = TextEditingController();
       }
     });
   }
+  Future<void> _openSettings() async {
+  final updated = await Navigator.of(context).push<GabataSettings>(
+    MaterialPageRoute(
+      builder: (_) => GabataSettingsScreen(
+       initialSettings: widget.settings,
+        onSettingsChanged: widget.onSettingsChanged,
+      ),
+    ),
+  );
+  if (updated != null) {
+    widget.onSettingsChanged?.call(updated);
+  }
+}
   List<Conversation> get _items {
     if (widget.conversations.isNotEmpty) {
       return widget.conversations;
@@ -239,7 +258,14 @@ final TextEditingController _searchController = TextEditingController();
               )
             : null,
         title: Text('Diaspora Chat - V1 · ${_activeConversation.title}'),
-      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.settings),
+          tooltip: 'Settings',
+          onPressed: _openSettings,
+        ),
+      ],
+    ),
       body: Column(
         children: [
           Expanded(

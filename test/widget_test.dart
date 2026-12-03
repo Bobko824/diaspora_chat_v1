@@ -3,6 +3,7 @@ import 'package:diaspora_chat_v1/models/message.dart';
 import 'package:diaspora_chat_v1/screens/chat_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:diaspora_chat_v1/screens/settings_screen.dart';
 
 void main() {
   testWidgets('renders app and switches conversations on wide layout',
@@ -122,5 +123,19 @@ expect(find.byIcon(Icons.done_all), findsNothing);
     expect(find.text('Sent'), findsNothing);
     expect(find.byIcon(Icons.done_all), findsNWidgets(2));
     expect(find.byIcon(Icons.done), findsNothing);
+  });
+
+  testWidgets('opens GabataSettingsScreen from AppBar settings icon',
+      (tester) async {
+    await tester.pumpWidget(const DiasporaChatApp());
+    await tester.pump();
+
+    final settingsButton = find.byIcon(Icons.settings);
+    expect(settingsButton, findsOneWidget);
+
+    await tester.tap(settingsButton);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GabataSettingsScreen), findsOneWidget);
   });
 }

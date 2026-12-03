@@ -2,6 +2,7 @@
 
 import 'models/message.dart';
 import 'screens/chat_screen.dart';
+import 'models/app_settings.dart';
 
 void main() {
   runApp(const DiasporaChatApp());
@@ -77,9 +78,10 @@ class _DiasporaChatAppState extends State<DiasporaChatApp> {
     _primaryStore.dispose();
     super.dispose();
   }
+  GabataSettings _gabataSettings = const GabataSettings();
 
   @override
-  Widget build(BuildContext context) {
+ Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Diaspora Chat - V1',
       debugShowCheckedModeBanner: false,
@@ -90,6 +92,12 @@ class _DiasporaChatAppState extends State<DiasporaChatApp> {
       home: ChatScreen(
         store: _primaryStore,
         conversations: _conversations,
+        settings: _gabataSettings,
+        onSettingsChanged: (next) {
+          setState(() {
+            _gabataSettings = next;
+          });
+        },
       ),
     );
   }
