@@ -179,4 +179,41 @@ expect(find.byIcon(Icons.done_all), findsNothing);
 
     expect(latestSettings.pendingPairingCode, isNull);
   });
+  testWidgets('handles Confirm on Link a Device (QR) pairing flow', (
+    WidgetTester tester,
+  ) async {
+    GabataSettings latestSettings = const GabataSettings(
+      pendingPairingCode: 'GAB-305272',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            return GabataSettingsScreen(
+              initialSettings: latestSettings,
+              onSettingsChanged: (updated) {
+                setState(() {
+                  latestSettings = updated;
+                });
+              },
+            );
+          },
+        ),
+      ),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Link a Device (QR)'),
+      200,
+    );
+    await tester.pumpAndSettle();
+
+    final confirmButton = find.widgetWithText(TextButton, 'Confirm');
+    expect(confirmButton, findsOneWidget);
+    await tester.tap(confirmButton);
+    await tester.pumpAndSettle();
+
+    expect(latestSettings.pendingPairingCode, isNull);
+  });
 }
