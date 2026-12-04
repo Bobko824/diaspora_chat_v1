@@ -16,17 +16,16 @@ class DiasporaChatApp extends StatefulWidget {
 }
 
 class _DiasporaChatAppState extends State<DiasporaChatApp> {
-  late final LiveMessageStore _primaryStore = LiveMessageStore(
-    <Message>[
-      Message(
-        id: 'seed-1',
-        sender: 'Selam',
-        body: 'Morning! Ready to test the live message stream on Windows and web?',
-        sentAt: DateTime.now().subtract(const Duration(minutes: 2)),
-        isMe: false,
-      ),
-    ],
-  );
+  late final LiveMessageStore _primaryStore = LiveMessageStore(<Message>[
+    Message(
+      id: 'seed-1',
+      sender: 'Selam',
+      body:
+          'Morning! Ready to test the live message stream on Windows and web?',
+      sentAt: DateTime.now().subtract(const Duration(minutes: 2)),
+      isMe: false,
+    ),
+  ]);
 
   late final List<Conversation> _conversations = <Conversation>[
     Conversation(
@@ -78,10 +77,11 @@ class _DiasporaChatAppState extends State<DiasporaChatApp> {
     _primaryStore.dispose();
     super.dispose();
   }
+
   GabataSettings _gabataSettings = const GabataSettings();
 
   @override
- Widget build(BuildContext context) {
+  Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Diaspora Chat - V1',
       debugShowCheckedModeBanner: false,
