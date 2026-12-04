@@ -1,5 +1,6 @@
 import 'package:diaspora_chat_v1/main.dart';
 import 'package:diaspora_chat_v1/models/message.dart';
+import 'package:diaspora_chat_v1/models/app_settings.dart';
 import 'package:diaspora_chat_v1/screens/chat_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -137,5 +138,45 @@ expect(find.byIcon(Icons.done_all), findsNothing);
     await tester.pumpAndSettle();
 
     expect(find.byType(GabataSettingsScreen), findsOneWidget);
+  });
+  testWidgets('displays QR pairing code and handles Confirm and Cancel', (
+    WidgetTester tester,
+  ) async {
+    GabataSettings latestSettings = const GabataSettings(
+      pendingPairingCode: 'GAB-305272',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            return GabataSettingsScreen(
+              initialSettings: latestSettings,
+              onSettingsChanged: (updated) {
+                setState(() {
+                  latestSettings = updated;
+                });
+              },
+            );
+          },
+        ),
+      ),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Link a Device (QR)'),
+      200,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Link a Device (QR)'), findsOneWidget);
+    expect(find.textContaining('GAB-305272'), findsOneWidget);
+
+    final cancelButton = find.widgetWithText(TextButton, 'Cancel');
+    expect(cancelButton, findsOneWidget);
+    await tester.tap(cancelButton);
+    await tester.pumpAndSettle();
+
+    expect(latestSettings.pendingPairingCode, isNull);
   });
 }
