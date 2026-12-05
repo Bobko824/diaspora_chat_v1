@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../models/message.dart';
 import '../models/app_settings.dart';
@@ -253,7 +253,7 @@ final TextEditingController _searchController = TextEditingController();
             ? Builder(
                 builder: (BuildContext context) => IconButton(
                   icon: const Icon(Icons.menu),
-                  onPressed: () => Scaffold.of(context).openDrawer(),
+                  onPressed: () => Scaffold.maybeOf(context)?.openDrawer()
                 ),
               )
             : null,
