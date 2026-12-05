@@ -7,14 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:diaspora_chat_v1/screens/settings_screen.dart';
 
 void main() {
-  testWidgets('renders app and switches conversations on wide layout',
-      (tester) async {
+  testWidgets('renders app and switches conversations on wide layout', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(const DiasporaChatApp());
     await tester.pump();
 
+    await tester.tap(find.text('Chats'));
+    await tester.pump();
     expect(find.text('Conversations'), findsOneWidget);
     expect(find.text('Family Group'), findsOneWidget);
     expect(find.text('Edmonton Diaspora'), findsOneWidget);
@@ -23,7 +26,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Diaspora Chat - V1 · Family Group'), findsOneWidget);
-    expect(find.text('Are we still doing Sunday call at 4 PM?'), findsOneWidget);
+    expect(
+      find.text('Are we still doing Sunday call at 4 PM?'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('sends message and receives simulated reply', (tester) async {
@@ -41,11 +47,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ChatScreen(store: store),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: ChatScreen(store: store)));
     await tester.pump();
 
     final inputFinder = find.descendant(
@@ -61,8 +63,8 @@ void main() {
     expect(find.text('Checking in!'), findsOneWidget);
     expect(find.text('Sent'), findsOneWidget);
     expect(find.byIcon(Icons.done), findsOneWidget);
-expect(find.byIcon(Icons.done_all), findsNothing);
-    
+    expect(find.byIcon(Icons.done_all), findsNothing);
+
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
 
@@ -70,12 +72,14 @@ expect(find.byIcon(Icons.done_all), findsNothing);
       find.text('Got "Checking in!" — streaming updates look smooth!'),
       findsOneWidget,
     );
-  expect(find.text('Read'), findsOneWidget);
+    expect(find.text('Read'), findsOneWidget);
     expect(find.text('Sent'), findsNothing);
     expect(find.byIcon(Icons.done_all), findsOneWidget);
-    expect(find.byIcon(Icons.done), findsNothing);});
-    testWidgets('marks multiple outgoing messages as Read on reply',
-      (tester) async {
+    expect(find.byIcon(Icons.done), findsNothing);
+  });
+  testWidgets('marks multiple outgoing messages as Read on reply', (
+    tester,
+  ) async {
     final store = LiveMessageStore(<Message>[
       Message(
         id: 'init-1',
@@ -90,11 +94,7 @@ expect(find.byIcon(Icons.done_all), findsNothing);
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ChatScreen(store: store),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: ChatScreen(store: store)));
     await tester.pump();
 
     final inputFinder = find.descendant(
@@ -126,8 +126,9 @@ expect(find.byIcon(Icons.done_all), findsNothing);
     expect(find.byIcon(Icons.done), findsNothing);
   });
 
-  testWidgets('opens GabataSettingsScreen from AppBar settings icon',
-      (tester) async {
+  testWidgets('opens GabataSettingsScreen from AppBar settings icon', (
+    tester,
+  ) async {
     await tester.pumpWidget(const DiasporaChatApp());
     await tester.pump();
 
@@ -163,10 +164,7 @@ expect(find.byIcon(Icons.done_all), findsNothing);
       ),
     );
 
-    await tester.scrollUntilVisible(
-      find.text('Link a Device (QR)'),
-      200,
-    );
+    await tester.scrollUntilVisible(find.text('Link a Device (QR)'), 200);
     await tester.pumpAndSettle();
 
     expect(find.text('Link a Device (QR)'), findsOneWidget);
@@ -203,10 +201,7 @@ expect(find.byIcon(Icons.done_all), findsNothing);
       ),
     );
 
-    await tester.scrollUntilVisible(
-      find.text('Link a Device (QR)'),
-      200,
-    );
+    await tester.scrollUntilVisible(find.text('Link a Device (QR)'), 200);
     await tester.pumpAndSettle();
 
     final confirmButton = find.widgetWithText(TextButton, 'Confirm');
