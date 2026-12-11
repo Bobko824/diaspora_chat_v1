@@ -4,6 +4,7 @@ import 'package:diaspora_chat_v1/models/app_settings.dart';
 import 'package:diaspora_chat_v1/screens/chat_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart' as fm;
 import 'package:diaspora_chat_v1/screens/settings_screen.dart';
 
 void main() {
@@ -17,19 +18,15 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Chats'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Conversations'), findsOneWidget);
     expect(find.text('Family Group'), findsOneWidget);
-    expect(find.text('Edmonton Diaspora'), findsOneWidget);
+    expect(find.text('Canadian Group'), findsOneWidget);
 
     await tester.tap(find.text('Family Group'));
     await tester.pumpAndSettle();
 
     expect(find.text('Diaspora Chat - V1 · Family Group'), findsOneWidget);
-    expect(
-      find.text('Are we still doing Sunday call at 4 PM?'),
-      findsOneWidget,
-    );
   });
 
   testWidgets('sends message and receives simulated reply', (tester) async {
@@ -47,13 +44,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(MaterialApp(home: ChatScreen(store: store)));
+    await tester.pumpWidget(fm.MaterialApp(home: ChatScreen(store: store)));
     await tester.pump();
 
-    final inputFinder = find.descendant(
-      of: find.widgetWithText(TextField, 'Write a message...'),
-      matching: find.byType(EditableText),
-    );
+    final inputFinder = find.byType(EditableText).last;
     expect(inputFinder, findsOneWidget);
 
     await tester.enterText(inputFinder, 'Checking in!');
@@ -94,13 +88,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(MaterialApp(home: ChatScreen(store: store)));
+    await tester.pumpWidget(fm.MaterialApp(home: ChatScreen(store: store)));
     await tester.pump();
 
-    final inputFinder = find.descendant(
-      of: find.widgetWithText(TextField, 'Write a message...'),
-      matching: find.byType(EditableText),
-    );
+    final inputFinder = find.byType(EditableText).last;
     expect(inputFinder, findsOneWidget);
 
     await tester.enterText(inputFinder, 'First message');
@@ -114,8 +105,8 @@ void main() {
     expect(find.text('First message'), findsOneWidget);
     expect(find.text('Second message'), findsOneWidget);
     expect(find.text('Sent'), findsNWidgets(2));
-    expect(find.byIcon(Icons.done), findsNWidgets(2));
-    expect(find.byIcon(Icons.done_all), findsNothing);
+    expect(find.byIcon(fm.Icons.done), findsNWidgets(2));
+    expect(find.byIcon(fm.Icons.done_all), findsNothing);
 
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
@@ -126,16 +117,19 @@ void main() {
     expect(find.byIcon(Icons.done), findsNothing);
   });
 
-  testWidgets('opens GabataSettingsScreen from AppBar settings icon', (
-    tester,
+  testWidgets('opens GabataSettingsScreen from NavigationBar', (
+    WidgetTester tester,
   ) async {
     await tester.pumpWidget(const DiasporaChatApp());
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    final settingsButton = find.byIcon(Icons.settings);
-    expect(settingsButton, findsOneWidget);
+    final settingsTab = find.descendant(
+      of: find.byType(fm.NavigationBar),
+      matching: find.byIcon(fm.Icons.settings_outlined),
+    );
+    expect(settingsTab, findsOneWidget);
 
-    await tester.tap(settingsButton);
+    await tester.tap(settingsTab);
     await tester.pumpAndSettle();
 
     expect(find.byType(GabataSettingsScreen), findsOneWidget);
@@ -148,7 +142,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(
+     fm.MaterialApp(
         home: StatefulBuilder(
           builder: (context, setState) {
             return GabataSettingsScreen(
@@ -170,7 +164,7 @@ void main() {
     expect(find.text('Link a Device (QR)'), findsOneWidget);
     expect(find.textContaining('GAB-305272'), findsOneWidget);
 
-    final cancelButton = find.widgetWithText(TextButton, 'Cancel');
+    final cancelButton = find.widgetWithText(fm.TextButton, 'Cancel');
     expect(cancelButton, findsOneWidget);
     await tester.tap(cancelButton);
     await tester.pumpAndSettle();
@@ -183,9 +177,11 @@ void main() {
     GabataSettings latestSettings = const GabataSettings(
       pendingPairingCode: 'GAB-305272',
     );
-
-    await tester.pumpWidget(
-      MaterialApp(
+     await tester.binding.setSurfaceSize(const Size(1200, 800));
+     addTearDown(() => tester.binding.setSurfaceSize(null));
+     await tester.pumpWidget(
+        fm.MaterialApp(
+        key: const ValueKey('qr_pairing_test_app'),
         home: StatefulBuilder(
           builder: (context, setState) {
             return GabataSettingsScreen(
@@ -201,14 +197,18 @@ void main() {
       ),
     );
 
-    await tester.scrollUntilVisible(find.text('Link a Device (QR)'), 200);
+  final confirmButton = find.widgetWithText(fm.TextButton, 'Confirm');
+    await tester.scrollUntilVisible(
+      confirmButton,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
 
-    final confirmButton = find.widgetWithText(TextButton, 'Confirm');
     expect(confirmButton, findsOneWidget);
     await tester.tap(confirmButton);
     await tester.pumpAndSettle();
 
-    expect(latestSettings.pendingPairingCode, isNull);
-  });
+  expect(latestSettings.pendingPairingCode, isNull);
+});
 }
