@@ -186,8 +186,7 @@ class _GabataSettingsScreenState extends State<GabataSettingsScreen> {
                       },
                       child: const Text('Generate QR Code'),
                     )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
+                  : Wrap(spacing: 4,
                       children: [
                         TextButton(
                           onPressed: () {

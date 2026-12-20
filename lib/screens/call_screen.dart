@@ -11,6 +11,7 @@ class CallOverlayScreen extends StatelessWidget {
     required this.onDeclineOrEnd,
     required this.onToggleMute,
     required this.onToggleSpeaker,
+    this.onOpenChat,
   });
 
   final CallSession session;
@@ -19,19 +20,19 @@ class CallOverlayScreen extends StatelessWidget {
   final VoidCallback onDeclineOrEnd;
   final VoidCallback onToggleMute;
   final VoidCallback onToggleSpeaker;
+  final VoidCallback? onOpenChat;
 
   @override
   Widget build(BuildContext context) {
-    final isIncoming = session.phase == CallPhase.incomingRinging;
-    final isOutgoingRinging = session.phase == CallPhase.outgoingRinging;
+    final isVideo = session.callType == CallType.video;
 
     final statusText = switch (session.phase) {
       CallPhase.incomingRinging =>
-        session.callType == CallType.video
-            ? 'Incoming video call...'
-            : 'Incoming voice call...',
-      CallPhase.outgoingRinging => 'Calling...',
-      CallPhase.connected => 'Connected',
+        isVideo ? 'Incoming video call...' : 'Incoming voice call...',
+      CallPhase.outgoingRinging =>
+        isVideo ? 'Video calling...' : 'Calling...',
+      CallPhase.connected =>
+        isVideo ? 'Video call connected' : 'Connected',
       CallPhase.idle || CallPhase.ended => 'Call ended',
     };
 
@@ -50,92 +51,128 @@ class CallOverlayScreen extends StatelessWidget {
                     CircleAvatar(
                       radius: 44,
                       child: Icon(
-                        session.callType == CallType.video
-                            ? Icons.videocam
-                            : Icons.person,
+                        isVideo ? Icons.videocam : Icons.person,
                         size: 40,
                       ),
                     ),
                     const SizedBox(height: 16),
+                    if (isVideo)
+                      Container(
+                        width: double.infinity,
+                        height: 180,
+                        decoration: BoxDecoration(
+                          color: Colors.black87,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .withValues(alpha: 0.6),
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.videocam,
+                              size: 42,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              session.phase == CallPhase.connected
+                                  ? 'Video feed active · ${session.peerName}'
+                                  : 'Preparing video call with ${session.peerName}...',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 16),
                     Text(
                       session.peerName,
-                      style: Theme.of(context).textTheme.headlineMedium,
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       statusText,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
-                    if (isOutgoingRinging) ...[
-                      const SizedBox(height: 16),
-                      OutlinedButton(
-                        onPressed: onConnectDemo,
-                        child: const Text('Simulate Answer'),
-                      ),
-                    ],
                   ],
                 ),
-                if (isIncoming)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      FloatingActionButton.extended(
-                        heroTag: 'decline_call',
-                        backgroundColor: Theme.of(context).colorScheme.error,
-                        foregroundColor: Theme.of(context).colorScheme.onError,
-                        onPressed: onDeclineOrEnd,
-                        icon: const Icon(Icons.call_end),
-                        label: const Text('Decline'),
-                      ),
-                      FloatingActionButton.extended(
-                        heroTag: 'accept_call',
-                        backgroundColor: Colors.green,
-                        foregroundColor: Colors.white,
-                        onPressed: onAccept,
-                        icon: const Icon(Icons.call),
-                        label: const Text('Accept'),
-                      ),
-                    ],
-                  )
-                else
-                  Column(
-                    children: [
+                Column(
+                  children: [
+                    if (session.phase == CallPhase.incomingRinging) ...[
                       Wrap(
                         spacing: 16,
                         runSpacing: 12,
                         alignment: WrapAlignment.center,
                         children: [
-                          FilledButton.tonalIcon(
-                            onPressed: onToggleMute,
-                            icon: Icon(
-                              session.isMuted ? Icons.mic_off : Icons.mic,
-                            ),
-                            label: Text(session.isMuted ? 'Unmute' : 'Mute'),
+                          FilledButton.icon(
+                            onPressed: onAccept,
+                            icon: const Icon(Icons.call),
+                            label: const Text('Accept'),
                           ),
-                          FilledButton.tonalIcon(
-                            onPressed: onToggleSpeaker,
-                            icon: Icon(
-                              session.isSpeakerOn
-                                  ? Icons.volume_up
-                                  : Icons.volume_down,
-                            ),
-                            label: Text(
-                              session.isSpeakerOn ? 'Speaker On' : 'Speaker',
-                            ),
+                          OutlinedButton.icon(
+                            onPressed: onDeclineOrEnd,
+                            icon: const Icon(Icons.call_end),
+                            label: const Text('Decline'),
                           ),
                         ],
                       ),
                       const SizedBox(height: 24),
-                      FloatingActionButton.extended(
-                        heroTag: 'hangup_call',
-                        backgroundColor: Theme.of(context).colorScheme.error,
-                        foregroundColor: Theme.of(context).colorScheme.onError,
-                        onPressed: onDeclineOrEnd,
-                        icon: const Icon(Icons.call_end),
-                        label: const Text('End Call'),
+                    ] else if (session.phase == CallPhase.outgoingRinging) ...[
+                      OutlinedButton(
+                        onPressed: onConnectDemo,
+                        child: const Text('Simulate Answer'),
                       ),
+                      const SizedBox(height: 24),
                     ],
-                  ),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 12,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        FilledButton.tonalIcon(
+                          onPressed: onToggleMute,
+                          icon: Icon(
+                            session.isMuted ? Icons.mic_off : Icons.mic,
+                          ),
+                          label: Text(session.isMuted ? 'Unmute' : 'Mute'),
+                        ),
+                        FilledButton.tonalIcon(
+                          onPressed: onToggleSpeaker,
+                          icon: Icon(
+                            session.isSpeakerOn
+                                ? Icons.volume_up
+                                : Icons.volume_down,
+                          ),
+                          label: Text(
+                            session.isSpeakerOn ? 'Speaker On' : 'Speaker',
+                          ),
+                        ),
+                        if (onOpenChat != null)
+                          FilledButton.tonalIcon(
+                            onPressed: onOpenChat,
+                            icon: const Icon(Icons.chat_bubble_outline),
+                            label: const Text('Chat'),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    FloatingActionButton.extended(
+                      heroTag: 'hangup_call',
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
+                      onPressed: onDeclineOrEnd,
+                      icon: const Icon(Icons.call_end),
+                      label: const Text('End Call'),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

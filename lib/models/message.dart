@@ -1,5 +1,5 @@
 import 'dart:async';
-enum MessageStatus { sent, delivered, read }
+enum MessageStatus { queued, sent, delivered, read, failed }
 class Message {
   const Message({
     required this.id,
@@ -62,6 +62,31 @@ class LiveMessageStore {
   Timer? _replyTimer;
   bool _isTyping = false;
 
+  bool _isOffline = false;
+
+  bool get isOffline => _isOffline;
+
+  void setOffline(bool offline) {
+    if (_isOffline == offline) return;
+    _isOffline = offline;
+    if (!_isOffline) {
+      flushQueue();
+    }
+  }
+
+  void flushQueue() {
+    if (_controller.isClosed) return;
+    var updated = false;
+    for (var i = 0; i < _messages.length; i++) {
+      if (_messages[i].status == MessageStatus.queued) {
+        _messages[i] = _messages[i].copyWith(status: MessageStatus.sent);
+        updated = true;
+      }
+    }
+    if (updated) {
+      _controller.add(currentMessages);
+    }
+  }
   List<Message> get currentMessages => List<Message>.unmodifiable(_messages);
 
   Stream<List<Message>> get messagesStream => _controller.stream;
@@ -85,8 +110,11 @@ class LiveMessageStore {
         }
       }
     }
-    _messages.add(message);
-    _controller.add(currentMessages);
+    final nextMessage = (message.isMe && _isOffline)
+    ? message.copyWith(status: MessageStatus.queued)
+    : message;
+_messages.add(nextMessage);
+_controller.add(currentMessages);
   }
 
   void scheduleSimulatedReply({
@@ -94,21 +122,30 @@ class LiveMessageStore {
     required String replyText,
     Duration delay = const Duration(seconds: 2),
   }) {
+    if (_isOffline) return;
     _replyTimer?.cancel();
     _setTyping(true);
     _replyTimer = Timer(delay, () {
-      _setTyping(false);
-      if (_controller.isClosed) return;
-      addMessage(
-        Message(
-          id: DateTime.now().microsecondsSinceEpoch.toString(),
-          sender: sender,
-          body: replyText,
-          sentAt: DateTime.now(),
-          isMe: false,
-        ),
-      );
-    });
+  _setTyping(false);
+  if (_controller.isClosed) return;
+
+  for (var i = 0; i < _messages.length; i++) {
+    final msg = _messages[i];
+    if (msg.isMe && msg.status != MessageStatus.read) {
+      _messages[i] = msg.copyWith(status: MessageStatus.read);
+    }
+  }
+
+  addMessage(
+    Message(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      sender: sender,
+      body: replyText,
+      sentAt: DateTime.now(),
+      isMe: false,
+    ),
+  );
+});
   }
 
   void dispose() {
