@@ -1,0 +1,2669 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diaspora Luxury — Home Discovery & Calling Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            aubergine: {
+              950: '#120612',
+              900: '#1D0A1D',
+              800: '#2D102C',
+              700: '#411840',
+              600: '#582257',
+            },
+            champagne: {
+              100: '#FFF9EC',
+              200: '#F8E7C4',
+              300: '#EED29B',
+              400: '#DFB76D',
+              500: '#C89B4B',
+            },
+            rosegold: '#E8998D',
+          },
+          fontFamily: {
+            display: ['Cinzel', 'Plus Jakarta Sans', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'Noto Sans Ethiopic', 'Noto Sans Arabic', 'sans-serif'],
+          },
+          boxShadow: {
+            gold: '0 8px 28px -6px rgba(223, 183, 109, 0.28)',
+            plum: '0 14px 36px -10px rgba(8, 2, 8, 0.75)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-deep: #120512;
+      --bg-surface: #210b21;
+      --bg-card: #2c102c;
+      --gold: #dfb76d;
+      --champagne: #f5e2ba;
+      --border-gold: rgba(223, 183, 109, 0.26);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 6%, rgba(132, 34, 126, 0.36), transparent 42%),
+        radial-gradient(circle at 88% 10%, rgba(223, 183, 109, 0.16), transparent 40%),
+        linear-gradient(175deg, #1b081b 0%, #120512 58%, #0b020b 100%);
+      color: var(--champagne);
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', 'Noto Sans Arabic', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(48, 17, 48, 0.88), rgba(23, 7, 23, 0.94));
+      border: 1px solid var(--border-gold);
+      backdrop-filter: blur(14px);
+    }
+
+    .gold-border {
+      border: 1px solid rgba(223, 183, 109, 0.38);
+    }
+
+    .gold-gradient-btn {
+      background: linear-gradient(135deg, #f5da9f 0%, #d4a656 52%, #b58231 100%);
+      color: #180818;
+      font-weight: 700;
+    }
+
+    .gold-gradient-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 999px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(223, 183, 109, 0.36);
+      border-radius: 999px;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.96); opacity: 0.72; }
+      70% { transform: scale(1.15); opacity: 0; }
+      100% { transform: scale(1.15); opacity: 0; }
+    }
+
+    .live-ring::before {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 9999px;
+      border: 1.5px solid #dfb76d;
+      animation: pulseRing 2.1s infinite;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-champagne-400 selection:text-aubergine-950">
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <script>
+    /**
+     * Complete interactive prototype state & domain data.
+     * Combines the 3 screens from the reference collage (Home/Explore discovery + compact member grid,
+     * Messages/Chat thread & story bar, and active Video Call view with PiP self-view & controls)
+     * plus 6-language support (Amharic, Afaan Oromoo, English, Somali, Arabic RTL, Tigrinya),
+     * clickable member profiles, custom image upload, and a full luxury_dating_shell.dart code view.
+     */
+    (function () {
+      const LANGUAGES = [
+        { code: 'en', native: 'English', label: 'English', dir: 'ltr' },
+        { code: 'am', native: 'አማርኛ', label: 'Amharic', dir: 'ltr' },
+        { code: 'om', native: 'Afaan Oromoo', label: 'Oromoo', dir: 'ltr' },
+        { code: 'so', native: 'Soomaali', label: 'Somali', dir: 'ltr' },
+        { code: 'ar', native: 'العربية', label: 'Arabic', dir: 'rtl' },
+        { code: 'ti', native: 'ትግርኛ', label: 'Tigrinya', dir: 'ltr' },
+      ];
+
+      const TRANSLATIONS = {
+        en: {
+          brandSub: 'LUXURY CIRCLE • ADDIS & DIASPORA',
+          greetingPrefix: 'Welcome to Circle,',
+          cityTag: 'Addis Ababa & Diaspora',
+          featuredTitle: 'Long-term partner',
+          featuredSub: 'Addis Ababa & Diaspora • Curated introductions',
+          goalHeading: 'Goal-driven dating',
+          seriousDaters: 'Serious Daters',
+          freeTonight: 'Coffee & Evening',
+          newFriend: 'Diaspora Lounge',
+          searchPlaceholder: 'Search members, cities, interests...',
+          gridLabel: 'Compact Grid',
+          cols4: '4 Cols',
+          cols5: '5 Cols',
+          allFilter: 'All',
+          womenFilter: 'Women',
+          menFilter: 'Men',
+          onlineFilter: 'Online Now',
+          quickActionsTitle: 'Home Quick Actions',
+          giftBtn: 'Gift Box',
+          watchBtn: 'Watch',
+          chatBtn: 'Chat',
+          voiceBtn: 'Voice Call',
+          videoBtn: 'Video Call',
+          discoverHeader: 'Compact Member Grid',
+          membersCountSuffix: 'members in view',
+          uploadPhoto: 'Upload Photo',
+          flutterBlueprint: 'luxury_dating_shell.dart',
+          messagesTitle: 'Messages',
+          activeNowLabel: 'Active now',
+          chatSearchPlaceholder: 'Search messages or members...',
+          sendMessagePlaceholder: 'Write a golden message...',
+          sendBtn: 'Send',
+          viewProfile: 'View Profile',
+          bioLabel: 'Bio',
+          originLabel: 'City / Origin',
+          languagesLabel: 'Languages',
+          interestsLabel: 'Interests',
+          startVoice: 'Voice Call',
+          startVideo: 'Video Call',
+          openChat: 'Open Chat',
+          callConnected: 'Connected • HD Encrypted',
+          youPreview: 'You (Front)',
+          muteBtn: 'Mute',
+          camBtn: 'Camera',
+          screenBtn: 'Share',
+          endCallBtn: 'End Call',
+          giftSentToast: 'Sent a Golden Buna & Rose Gift to',
+          photoUpdatedToast: 'Updated portrait photo for',
+          filterCropLabel: 'Portrait Tone & Photo Upload',
+          resetSamplePhotos: 'Reset Portraits',
+          watchFeedTitle: 'Lounge Watch Stories',
+          watchFeedDesc: 'Live moments & introductions from Addis Ababa, Toronto, Edmonton & London.',
+          navHome: 'Home',
+          navChats: 'Chats',
+          navVideo: 'Video Call',
+          navDart: 'Dart Code',
+        },
+        am: {
+          brandSub: 'የክብር ክበብ • አዲስ አበባ እና ዳያስፖራ',
+          greetingPrefix: 'እንኳን በደህና መጡ፣',
+          cityTag: 'አዲስ አበባ እና ዳያስፖራ',
+          featuredTitle: 'የረጅም ጊዜ አጋር',
+          featuredSub: 'አዲስ አበባ እና ዳያስፖራ • የተመረጡ ትውውቆች',
+          goalHeading: 'ዓላማ ያለው ግንኙነት',
+          seriousDaters: 'ቁርጠኛ ግንኙነት',
+          freeTonight: 'የቡና እና ምሽት ቆይታ',
+          newFriend: 'የዳያስፖራ ክበብ',
+          searchPlaceholder: 'አባላትን፣ ከተሞችን ወይም ፍላጎቶችን ይፈልጉ...',
+          gridLabel: 'ጥቅጥቅ ፍርግርግ',
+          cols4: '4 አምድ',
+          cols5: '5 አምድ',
+          allFilter: 'ሁሉም',
+          womenFilter: 'ሴቶች',
+          menFilter: 'ወንዶች',
+          onlineFilter: 'በመስመር ላይ',
+          quickActionsTitle: 'የመነሻ ፈጣን አዝራሮች',
+          giftBtn: 'የስጦታ ሳጥን',
+          watchBtn: 'ይመልከቱ',
+          chatBtn: 'ውይይት',
+          voiceBtn: 'የድምጽ ጥሪ',
+          videoBtn: 'የቪዲዮ ጥሪ',
+          discoverHeader: 'የአባላት ፍርግርግ',
+          membersCountSuffix: 'አባላት እየታዩ ነው',
+          uploadPhoto: 'ፎቶ ይጫኑ',
+          flutterBlueprint: 'luxury_dating_shell.dart',
+          messagesTitle: 'መልዕክቶች',
+          activeNowLabel: 'አሁን በመስመር ላይ',
+          chatSearchPlaceholder: 'መልዕክቶችን ወይም አባላትን ይፈልጉ...',
+          sendMessagePlaceholder: 'መልዕክት ይጻፉ...',
+          sendBtn: 'ላክ',
+          viewProfile: 'መገለጫ ይመልከቱ',
+          bioLabel: 'አጭር መግለጫ',
+          originLabel: 'ከተማ / መነሻ',
+          languagesLabel: 'ቋንቋዎች',
+          interestsLabel: 'ፍላጎቶች',
+          startVoice: 'የድምጽ ጥሪ',
+          startVideo: 'የቪዲዮ ጥሪ',
+          openChat: 'ውይይት ክፈት',
+          callConnected: 'ተገናኝቷል • ደህንነቱ የተጠበቀ',
+          youPreview: 'እርስዎ (የፊት ካሜራ)',
+          muteBtn: 'ድምጽ አጥፋ',
+          camBtn: 'ካሜራ',
+          screenBtn: 'ማያ ገጽ',
+          endCallBtn: 'ጥሪ ጨርስ',
+          giftSentToast: 'የወርቅ ቡና እና ጽጌረዳ ስጦታ ተልኳል ለ',
+          photoUpdatedToast: 'ፎቶ ተቀይሯል ለ',
+          filterCropLabel: 'የፎቶ ቀለም እና ፎቶ መጫኛ',
+          resetSamplePhotos: 'ፎቶዎችን መልስ',
+          watchFeedTitle: 'የክበብ ቪዲዮ እና ታሪኮች',
+          watchFeedDesc: 'ከአዲስ አበባ፣ ቶሮንቶ፣ ኤድመንተን እና ለንደን ቀጥታ ትውውቆች።',
+          navHome: 'መነሻ',
+          navChats: 'መልዕክት',
+          navVideo: 'ቪዲዮ ጥሪ',
+          navDart: 'Dart ኮድ',
+        },
+        om: {
+          brandSub: 'MAREE OLGAA • FINFINNEE FI DIYAASPORAA',
+          greetingPrefix: 'Baga Nagaan Dhuftan,',
+          cityTag: 'Finfinnee & Diyaasporaa',
+          featuredTitle: 'Hiriyaa Yeroo Dheeraa',
+          featuredSub: 'Finfinnee & Diyaasporaa • Wal-barsiisa filatamaa',
+          goalHeading: 'Wal-baruu kaayyoo qabu',
+          seriousDaters: 'Walitti Dhufeenya Cimaa',
+          freeTonight: 'Bunaafi Wal-Argii',
+          newFriend: 'Maree Diyaasporaa',
+          searchPlaceholder: 'Miseensota, magaalaa, fedhii barbaadi...',
+          gridLabel: 'Tarree Xiqqaa',
+          cols4: 'Tarree 4',
+          cols5: 'Tarree 5',
+          allFilter: 'Hunda',
+          womenFilter: 'Dubartii',
+          menFilter: 'Dhiira',
+          onlineFilter: 'Sarara Irra',
+          quickActionsTitle: 'Tarkaanfii Saffisaa Manaa',
+          giftBtn: 'Saanduqa Kennaa',
+          watchBtn: 'Daa’adhu',
+          chatBtn: 'Haasa’i',
+          voiceBtn: 'Bilbila Sagalee',
+          videoBtn: 'Bilbila Viidiyoo',
+          discoverHeader: 'Tarree Miseensotaa',
+          membersCountSuffix: 'miseensota mul’atan',
+          uploadPhoto: 'Suuraa Galchi',
+          flutterBlueprint: 'luxury_dating_shell.dart',
+          messagesTitle: 'Ergaawwan',
+          activeNowLabel: 'Amma sarara irra',
+          chatSearchPlaceholder: 'Ergaa ykn miseensa barbaadi...',
+          sendMessagePlaceholder: 'Ergaa barreessi...',
+          sendBtn: 'Ergi',
+          viewProfile: 'Seenaa Dhuunfaa Ilaali',
+          bioLabel: 'Waa’ee Koo',
+          originLabel: 'Magaalaa / Madda',
+          languagesLabel: 'Afaanota',
+          interestsLabel: 'Fedhiiwwan',
+          startVoice: 'Bilbila Sagalee',
+          startVideo: 'Bilbila Viidiyoo',
+          openChat: 'Haasa’a Bani',
+          callConnected: 'Wal-Qunnameera • Eegamaa',
+          youPreview: 'Si’i (Kaameeraa Fuulaa)',
+          muteBtn: 'Callisiisi',
+          camBtn: 'Kaameeraa',
+          screenBtn: 'Qoodi',
+          endCallBtn: 'Bilbila Cufi',
+          giftSentToast: 'Kennaa Bunaafi Cuunfaa Ergameef:',
+          photoUpdatedToast: 'Suuraan haaromfameera:',
+          filterCropLabel: 'Bifa Suuraafi Suuraa Galchuu',
+          resetSamplePhotos: 'Suuraa Deebisi',
+          watchFeedTitle: 'Daa’annaa Maree',
+          watchFeedDesc: 'Muuxannoowwan Finfinnee, Torontoo, Edmantoniifi Landan irraa.',
+          navHome: 'Mana',
+          navChats: 'Ergaa',
+          navVideo: 'Viidiyoo',
+          navDart: 'Koodii Dart',
+        },
+        so: {
+          brandSub: 'MADASHA XULKA AH • HARGEYSA & QURBAHA',
+          greetingPrefix: 'Ku Soo Dhawow,',
+          cityTag: 'Hargeysa, Muqdisho & Qurbaha',
+          featuredTitle: 'Lammaane Waara',
+          featuredSub: 'Hargeysa & Qurbaha • Xulasho gaar ah',
+          goalHeading: 'Kulamo ujeedo leh',
+          seriousDaters: 'Xiriir Dhab Ah',
+          freeTonight: 'Qaxwo & Fiidnimo',
+          newFriend: 'Madasha Qurba-Joogta',
+          searchPlaceholder: 'Raadi xubnaha, magaalooyinka, xiisaha...',
+          gridLabel: 'Shax Yar-yar',
+          cols4: '4 Tiir',
+          cols5: '5 Tiir',
+          allFilter: 'Dhammaan',
+          womenFilter: 'Haweenka',
+          menFilter: 'Ragga',
+          onlineFilter: 'Khadka Ayuu Ku Jiraa',
+          quickActionsTitle: 'Ficillada Degdegga Ah',
+          giftBtn: 'Sanduuqa Hadiyadda',
+          watchBtn: 'Daawo',
+          chatBtn: 'Sheeko',
+          voiceBtn: 'Wicitaan Cod',
+          videoBtn: 'Wicitaan Muuqaal',
+          discoverHeader: 'Shaxda Xubnaha',
+          membersCountSuffix: 'xubnood ayaa muuqda',
+          uploadPhoto: 'Sawir Geli',
+          flutterBlueprint: 'luxury_dating_shell.dart',
+          messagesTitle: 'Fariimaha',
+          activeNowLabel: 'Hadda khadka ku jira',
+          chatSearchPlaceholder: 'Raadi fariimaha ama xubnaha...',
+          sendMessagePlaceholder: 'Qor fariin...',
+          sendBtn: 'Dir',
+          viewProfile: 'Eeg Xogta Xubinta',
+          bioLabel: 'Faahfaahin Kooban',
+          originLabel: 'Magaalo / Asal',
+          languagesLabel: 'Luqadaha',
+          interestsLabel: 'Xiisayaasha',
+          startVoice: 'Wicitaan Cod',
+          startVideo: 'Wicitaan Muuqaal',
+          openChat: 'Fur Sheekada',
+          callConnected: 'Wuu Xirmay • Ammaan Ah',
+          youPreview: 'Adiga (Kamarada Hore)',
+          muteBtn: 'Aamusi',
+          camBtn: 'Kamara',
+          screenBtn: 'Wadaag',
+          endCallBtn: 'Jooji Wicitaanka',
+          giftSentToast: 'Hadiyad bun iyo ubax ah ayaa loo diray',
+          photoUpdatedToast: 'Sawirka waa la cusboonaysiiyay:',
+          filterCropLabel: 'Midabka Sawirka & Gelinta Sawir',
+          resetSamplePhotos: 'Sawirrada Soo Celi',
+          watchFeedTitle: 'Muuqaallada Madasha',
+          watchFeedDesc: 'Sheekooyin toos ah oo ka socda Hargeysa, Toronto, Edmonton iyo London.',
+          navHome: 'Hoyga',
+          navChats: 'Fariimo',
+          navVideo: 'Muuqaal',
+          navDart: 'Koodhka Dart',
+        },
+        ar: {
+          brandSub: 'نادي النخبة • أديس أبابا والمهجر',
+          greetingPrefix: 'مرحباً بك،',
+          cityTag: 'أديس أبابا والمهجر',
+          featuredTitle: 'شريك حياة طويل الأمد',
+          featuredSub: 'أديس أبابا والمهجر • تعارف مختار بعناية',
+          goalHeading: 'تعارف قائم على الأهداف',
+          seriousDaters: 'علاقات جادة',
+          freeTonight: 'قهوة وأمسية',
+          newFriend: 'ملتقى المغتربين',
+          searchPlaceholder: 'ابحث عن الأعضاء، المدن، الاهتمامات...',
+          gridLabel: 'شبكة مدمجة',
+          cols4: '4 أعمدة',
+          cols5: '5 أعمدة',
+          allFilter: 'الكل',
+          womenFilter: 'إناث',
+          menFilter: 'ذكور',
+          onlineFilter: 'متصل الآن',
+          quickActionsTitle: 'إجراءات سريعة للرئيسية',
+          giftBtn: 'صندوق الهدايا',
+          watchBtn: 'مشاهدة',
+          chatBtn: 'دردشة',
+          voiceBtn: 'اتصال صوتي',
+          videoBtn: 'اتصال فيديو',
+          discoverHeader: 'شبكة الأعضاء المصغرة',
+          membersCountSuffix: 'عضو ظاهر',
+          uploadPhoto: 'رفع صورة',
+          flutterBlueprint: 'luxury_dating_shell.dart',
+          messagesTitle: 'الرسائل',
+          activeNowLabel: 'متصل الآن',
+          chatSearchPlaceholder: 'ابحث في الرسائل أو الأعضاء...',
+          sendMessagePlaceholder: 'اكتب رسالة...',
+          sendBtn: 'إرسال',
+          viewProfile: 'عرض الملف الشخصي',
+          bioLabel: 'نبذة تعريفية',
+          originLabel: 'المدينة / الأصل',
+          languagesLabel: 'اللغات',
+          interestsLabel: 'الاهتمامات',
+          startVoice: 'اتصال صوتي',
+          startVideo: 'اتصال فيديو',
+          openChat: 'فتح المحادثة',
+          callConnected: 'متصل • مشفر بالكامل',
+          youPreview: 'أنت (الكاميرا الأمامية)',
+          muteBtn: 'كتم الصوت',
+          camBtn: 'الكاميرا',
+          screenBtn: 'مشاركة',
+          endCallBtn: 'إنهاء المكالمة',
+          giftSentToast: 'تم إرسال هدية ذهبية إلى',
+          photoUpdatedToast: 'تم تحديث صورة',
+          filterCropLabel: 'لون الصورة ورفع صورة',
+          resetSamplePhotos: 'استعادة الصور',
+          watchFeedTitle: 'قصص ومشاهدات النادي',
+          watchFeedDesc: 'لقطات وتعريفات من أديس أبابا وتورنتو وإدمونتون ولندن.',
+          navHome: 'الرئيسية',
+          navChats: 'الدردشات',
+          navVideo: 'فيديو',
+          navDart: 'كود Dart',
+        },
+        ti: {
+          brandSub: 'ክበብ ክብሪ • ኣዲስ ኣበባን ዲያስፖራን',
+          greetingPrefix: 'እንቋዕ ብደሓን መጻእኩም፣',
+          cityTag: 'ኣዲስ ኣበባን ዲያስፖራን',
+          featuredTitle: 'ናይ ነዊሕ ግዜ መጻምርቲ',
+          featuredSub: 'ኣዲስ ኣበባን ዲያስፖራን • ዝተመርጹ ምልላይ',
+          goalHeading: 'ዕላማ ዘለዎ ምልላይ',
+          seriousDaters: 'ርጉእ ርክብ',
+          freeTonight: 'ቡናን ምሸትን',
+          newFriend: 'መራኸቢ ዲያስፖራ',
+          searchPlaceholder: 'ኣባላት፣ ከተማታት ወይ ባህግታት ድለ...',
+          gridLabel: 'ጽዑቕ መስርዕ',
+          cols4: '4 ዓምዲ',
+          cols5: '5 ዓምዲ',
+          allFilter: 'ኩሉ',
+          womenFilter: 'ደቂ ኣንስትዮ',
+          menFilter: 'ደቂ ተባዕትዮ',
+          onlineFilter: 'ኣብ መስመር ዘለዉ',
+          quickActionsTitle: 'ቅልጡፍ ኣማራጺታት መበገሲ',
+          giftBtn: 'ሳጹን ህያብ',
+          watchBtn: 'ተዓዘብ',
+          chatBtn: 'ዕላል',
+          voiceBtn: 'ናይ ድምጺ ጻውዒት',
+          videoBtn: 'ናይ ቪድዮ ጻውዒት',
+          discoverHeader: 'መስርዕ ኣባላት',
+          membersCountSuffix: 'ኣባላት ይርኣዩ ኣለዉ',
+          uploadPhoto: 'ስእሊ ስቀል',
+          flutterBlueprint: 'luxury_dating_shell.dart',
+          messagesTitle: 'መልእኽትታት',
+          activeNowLabel: 'ሕጂ ኣብ መስመር',
+          chatSearchPlaceholder: 'መልእኽትታት ወይ ኣባላት ድለ...',
+          sendMessagePlaceholder: 'መልእኽቲ ጸሓፍ...',
+          sendBtn: 'ስደድ',
+          viewProfile: 'መገለጺ ርአ',
+          bioLabel: 'ሓጺር መግለጺ',
+          originLabel: 'ከተማ / መበቆል',
+          languagesLabel: 'ቋንቋታት',
+          interestsLabel: 'ባህግታት',
+          startVoice: 'ናይ ድምጺ ጻውዒት',
+          startVideo: 'ናይ ቪድዮ ጻውዒት',
+          openChat: 'ዕላል ክፈት',
+          callConnected: 'ተራኺቡ • ዝተሓለወ',
+          youPreview: 'ንስኻ (ቅድሚት ካሜራ)',
+          muteBtn: 'ድምጺ ኣጥፍእ',
+          camBtn: 'ካሜራ',
+          screenBtn: 'ስክሪን',
+          endCallBtn: 'ጻውዒት ዛዝም',
+          giftSentToast: 'ናይ ወርቂ ቡናን ዕምባባን ህያብ ተሰዲዱ ን',
+          photoUpdatedToast: 'ስእሊ ተቐይሩ ን',
+          filterCropLabel: 'ሕብሪ ስእልን ምስቃል ስእሊን',
+          resetSamplePhotos: 'ስእልታት ምለስ',
+          watchFeedTitle: 'ቪድዮን ታሪኽን ክበብ',
+          watchFeedDesc: 'ካብ ኣዲስ ኣበባ፣ ቶሮንቶ፣ ኤድመንተንን ለንደንን ምልላይ።',
+          navHome: 'መበገሲ',
+          navChats: 'መልእኽቲ',
+          navVideo: 'ቪድዮ',
+          navDart: 'ኮድ Dart',
+        },
+      };
+
+      function createPortraitDataUrl(config) {
+        const {
+          gender,
+          skin,
+          hairColor,
+          hairStyle,
+          shirtColor,
+          accentColor,
+          bgTop,
+          bgBottom,
+          glasses = false,
+          headwrap = false,
+        } = config;
+
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+            <defs>
+              <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="${bgTop}" />
+                <stop offset="100%" stop-color="${bgBottom}" />
+              </linearGradient>
+              <radialGradient id="halo" cx="50%" cy="35%" r="55%">
+                <stop offset="0%" stop-color="${accentColor}" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="${accentColor}" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="240" height="240" fill="url(#bg)" />
+            <circle cx="120" cy="96" r="102" fill="url(#halo)" />
+            ${
+              gender === 'female' && !headwrap
+                ? `<path d="M56 112 C56 54, 184 54, 184 112 L194 198 C194 206, 46 206, 46 198 Z" fill="${hairColor}" />`
+                : ''
+            }
+            <path d="M32 240 C38 182, 76 164, 120 164 C164 164, 202 182, 208 240 Z" fill="${shirtColor}" />
+            <path d="M95 166 L120 198 L145 166" fill="none" stroke="${accentColor}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+            <rect x="103" y="138" width="34" height="34" rx="14" fill="${skin}" />
+            <path d="M103 148 Q120 160 137 148 L137 160 Q120 170 103 160 Z" fill="rgba(0,0,0,0.14)" />
+            <ellipse cx="75" cy="112" rx="9" ry="15" fill="${skin}" />
+            <ellipse cx="165" cy="112" rx="9" ry="15" fill="${skin}" />
+            ${
+              gender === 'female'
+                ? `<circle cx="75" cy="128" r="4" fill="${accentColor}" /><circle cx="165" cy="128" r="4" fill="${accentColor}" />`
+                : ''
+            }
+            <path d="M77 104 C77 62, 163 62, 163 104 C163 138, 143 156, 120 156 C97 156, 77 138, 77 104 Z" fill="${skin}" />
+            ${
+              headwrap
+                ? `<path d="M72 96 C74 48, 166 48, 168 96 C142 84, 98 84, 72 96 Z" fill="${accentColor}" />
+                   <path d="M76 86 Q120 72 164 86" fill="none" stroke="#FFF4D6" stroke-width="2.5" opacity="0.7" />
+                   <circle cx="152" cy="74" r="14" fill="${accentColor}" stroke="#FFF4D6" stroke-width="2" />`
+                : hairStyle === 'curls'
+                ? `<circle cx="84" cy="76" r="22" fill="${hairColor}" />
+                   <circle cx="112" cy="64" r="25" fill="${hairColor}" />
+                   <circle cx="142" cy="66" r="24" fill="${hairColor}" />
+                   <circle cx="160" cy="82" r="20" fill="${hairColor}" />`
+                : hairStyle === 'fade'
+                ? `<path d="M78 96 C78 58, 162 58, 162 96 C152 76, 88 76, 78 96 Z" fill="${hairColor}" />`
+                : `<path d="M75 98 C76 54, 164 54, 165 98 C145 78, 95 78, 75 98 Z" fill="${hairColor}" />`
+            }
+            <path d="M90 97 Q100 92 110 97" fill="none" stroke="${hairColor}" stroke-width="3.4" stroke-linecap="round" />
+            <path d="M130 97 Q140 92 150 97" fill="none" stroke="${hairColor}" stroke-width="3.4" stroke-linecap="round" />
+            <ellipse cx="100" cy="107" rx="7.5" ry="5.5" fill="#FFFFFF" />
+            <circle cx="100" cy="107" r="4" fill="#23121E" />
+            <circle cx="101.5" cy="105.5" r="1.4" fill="#FFFFFF" />
+            <ellipse cx="140" cy="107" rx="7.5" ry="5.5" fill="#FFFFFF" />
+            <circle cx="140" cy="107" r="4" fill="#23121E" />
+            <circle cx="141.5" cy="105.5" r="1.4" fill="#FFFFFF" />
+            ${
+              glasses
+                ? `<rect x="88" y="99" width="24" height="16" rx="5" fill="none" stroke="${accentColor}" stroke-width="2.4" />
+                   <rect x="128" y="99" width="24" height="16" rx="5" fill="none" stroke="${accentColor}" stroke-width="2.4" />
+                   <line x1="112" y1="107" x2="128" y2="107" stroke="${accentColor}" stroke-width="2.4" />`
+                : ''
+            }
+            <path d="M120 105 L117 121 Q121 124 125 121" fill="none" stroke="rgba(35,14,24,0.42)" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M106 134 Q120 145 134 134" fill="none" stroke="#4D1924" stroke-width="3.2" stroke-linecap="round" />
+          </svg>
+        `.trim();
+
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      }
+
+      const INITIAL_MEMBERS = [
+        {
+          id: 'selamawit-z',
+          name: 'Selamawit Z.',
+          age: 26,
+          gender: 'female',
+          city: 'Addis Ababa',
+          origin: 'Bole, Addis Ababa',
+          online: true,
+          verified: true,
+          unread: 2,
+          lastMsg: 'Selam! Are you joining the evening coffee lounge?',
+          timeLabel: 'Now',
+          bio: 'Architectural designer & specialty coffee lover. Enjoying Sunday buna ceremonies, modern design, and sincere conversations.',
+          languages: ['አማርኛ', 'English'],
+          interests: ['Buna Ceremony', 'Architecture', 'Design', 'Evening Walks'],
+          avatar: createPortraitDataUrl({
+            gender: 'female',
+            skin: '#7C472B',
+            hairColor: '#190C14',
+            hairStyle: 'curls',
+            shirtColor: '#4B1846',
+            accentColor: '#DFB76D',
+            bgTop: '#391237',
+            bgBottom: '#180718',
+          }),
+        },
+        {
+          id: 'dawit-t',
+          name: 'Dawit T.',
+          age: 29,
+          gender: 'male',
+          city: 'Addis Ababa',
+          origin: 'Kazanchis, Addis Ababa',
+          online: true,
+          verified: true,
+          unread: 0,
+          lastMsg: 'Great video chat earlier—let’s catch up soon.',
+          timeLabel: '5m',
+          bio: 'Product strategist splitting time between Addis Ababa and Nairobi. Into morning runs, Ethiopian history, and film.',
+          languages: ['አማርኛ', 'English'],
+          interests: ['Product Design', 'Running', 'Cinema', 'Coffee'],
+          avatar: createPortraitDataUrl({
+            gender: 'male',
+            skin: '#6C3D24',
+            hairColor: '#150A10',
+            hairStyle: 'fade',
+            shirtColor: '#25314D',
+            accentColor: '#E8C379',
+            bgTop: '#2E112D',
+            bgBottom: '#140614',
+          }),
+        },
+        {
+          id: 'mekdes-b',
+          name: 'Mekdes B.',
+          age: 25,
+          gender: 'female',
+          city: 'Hawassa',
+          origin: 'Lake Hawassa, Sidama',
+          online: true,
+          verified: true,
+          unread: 1,
+          lastMsg: 'Sunset by the lake was unforgettable tonight.',
+          timeLabel: '12m',
+          bio: 'Healthcare specialist & lakeside sunset walker. Looking for warmth, kindness, and meaningful connection.',
+          languages: ['አማርኛ', 'Afaan Oromoo', 'English'],
+          interests: ['Lakeside Walks', 'Wellness', 'Cooking', 'Travel'],
+          avatar: createPortraitDataUrl({
+            gender: 'female',
+            skin: '#8B5334',
+            hairColor: '#1B0D15',
+            hairStyle: 'long',
+            shirtColor: '#6E2642',
+            accentColor: '#F3D79F',
+            bgTop: '#41153E',
+            bgBottom: '#190719',
+            headwrap: true,
+          }),
+        },
+        {
+          id: 'bereket-a',
+          name: 'Bereket A.',
+          age: 31,
+          gender: 'male',
+          city: 'Edmonton',
+          origin: 'Edmonton, AB • Gondar Roots',
+          online: true,
+          verified: true,
+          unread: 0,
+          lastMsg: 'Ready for a quick voice or video call whenever you are.',
+          timeLabel: '24m',
+          bio: 'Civil engineer in Edmonton with deep roots in Gondar. Passionate about community mentorship, trails, and good food.',
+          languages: ['English', 'አማርኛ'],
+          interests: ['River Valley Trails', 'Mentorship', 'Cooking', 'Photography'],
+          avatar: createPortraitDataUrl({
+            gender: 'male',
+            skin: '#5E341E',
+            hairColor: '#14090F',
+            hairStyle: 'curls',
+            shirtColor: '#2D1A3B',
+            accentColor: '#DFB76D',
+            bgTop: '#361134',
+            bgBottom: '#160616',
+            glasses: true,
+          }),
+        },
+        {
+          id: 'tigist-h',
+          name: 'Tigist H.',
+          age: 27,
+          gender: 'female',
+          city: 'Bahir Dar',
+          origin: 'Bahir Dar, Amhara',
+          online: false,
+          verified: true,
+          unread: 0,
+          lastMsg: 'Sent you the new woven shawl lookbook!',
+          timeLabel: '1h',
+          bio: 'Creative director celebrating handwoven cotton textiles and modern East African fashion. Calm energy, big laugh.',
+          languages: ['አማርኛ', 'English'],
+          interests: ['Handloom Fashion', 'Lake Tana', 'Books', 'Art'],
+          avatar: createPortraitDataUrl({
+            gender: 'female',
+            skin: '#734227',
+            hairColor: '#160A11',
+            hairStyle: 'curls',
+            shirtColor: '#58204C',
+            accentColor: '#E8998D',
+            bgTop: '#3C143A',
+            bgBottom: '#170617',
+          }),
+        },
+        {
+          id: 'yonas-m',
+          name: 'Yonas M.',
+          age: 28,
+          gender: 'male',
+          city: 'Toronto',
+          origin: 'Toronto, ON • Dire Dawa',
+          online: true,
+          verified: true,
+          unread: 0,
+          lastMsg: 'Acoustic session tonight at 8 PM!',
+          timeLabel: '2h',
+          bio: 'Sound engineer & guitarist based in Toronto. Always down for espresso, vinyl, and honest conversations.',
+          languages: ['English', 'አማርኛ', 'Afaan Oromoo'],
+          interests: ['Acoustic Music', 'Vinyl', 'Espresso', 'Cycling'],
+          avatar: createPortraitDataUrl({
+            gender: 'male',
+            skin: '#7A462A',
+            hairColor: '#180B12',
+            hairStyle: 'fade',
+            shirtColor: '#371C3B',
+            accentColor: '#DFB76D',
+            bgTop: '#341133',
+            bgBottom: '#140614',
+          }),
+        },
+        {
+          id: 'hana-g',
+          name: 'Hana G.',
+          age: 24,
+          gender: 'female',
+          city: 'Adama',
+          origin: 'Adama, Oromia',
+          online: true,
+          verified: true,
+          unread: 0,
+          lastMsg: 'Nagaa! How is your week going?',
+          timeLabel: '3h',
+          bio: 'Data analyst & weekend ceramicist. Fluent in Oromoo and Amharic, drawn to thoughtful people and golden hour walks.',
+          languages: ['Afaan Oromoo', 'አማርኛ', 'English'],
+          interests: ['Ceramics', 'Data & Tech', 'Sunset Walks', 'Poetry'],
+          avatar: createPortraitDataUrl({
+            gender: 'female',
+            skin: '#824C2E',
+            hairColor: '#170B12',
+            hairStyle: 'long',
+            shirtColor: '#4A1845',
+            accentColor: '#F3D79F',
+            bgTop: '#3E143C',
+            bgBottom: '#180718',
+          }),
+        },
+        {
+          id: 'abel-k',
+          name: 'Abel K.',
+          age: 30,
+          gender: 'male',
+          city: 'Minneapolis',
+          origin: 'Minneapolis, MN • Addis Ababa',
+          online: false,
+          verified: true,
+          unread: 0,
+          lastMsg: 'Sunday family dinner prep is underway.',
+          timeLabel: '4h',
+          bio: 'Healthcare operations specialist & amateur chef. Hosting Sunday dinners and exploring new bakeries.',
+          languages: ['English', 'አማርኛ'],
+          interests: ['Culinary Arts', 'Lakes & Parks', 'Volunteering', 'Sports'],
+          avatar: createPortraitDataUrl({
+            gender: 'male',
+            skin: '#643821',
+            hairColor: '#15090F',
+            hairStyle: 'fade',
+            shirtColor: '#232C42',
+            accentColor: '#DFB76D',
+            bgTop: '#321031',
+            bgBottom: '#140614',
+          }),
+        },
+        {
+          id: 'liya-d',
+          name: 'Liya D.',
+          age: 26,
+          gender: 'female',
+          city: 'Hargeisa',
+          origin: 'Hargeisa • East Africa',
+          online: true,
+          verified: true,
+          unread: 0,
+          lastMsg: 'Waa hagaagsan tahay! Let’s chat soon.',
+          timeLabel: '5h',
+          bio: 'Editorial writer & tea/coffee enthusiast. Value grace, loyalty, good humor, and building something lasting.',
+          languages: ['Soomaali', 'English', 'العربية'],
+          interests: ['Editorial Writing', 'Evening Tea', 'Travel', 'Design'],
+          avatar: createPortraitDataUrl({
+            gender: 'female',
+            skin: '#6E3E24',
+            hairColor: '#170B12',
+            hairStyle: 'long',
+            shirtColor: '#5B224B',
+            accentColor: '#DFB76D',
+            bgTop: '#3E133B',
+            bgBottom: '#170617',
+            headwrap: true,
+          }),
+        },
+        {
+          id: 'natnael-w',
+          name: 'Natnael W.',
+          age: 27,
+          gender: 'male',
+          city: 'Dire Dawa',
+          origin: 'Dire Dawa',
+          online: true,
+          verified: true,
+          unread: 0,
+          lastMsg: 'Evening ride around Dire Dawa was crisp.',
+          timeLabel: '6h',
+          bio: 'Urban planner & cycling enthusiast from Dire Dawa. Love warm evenings, classic soul, and sincere talks.',
+          languages: ['አማርኛ', 'Afaan Oromoo', 'English'],
+          interests: ['Urban Design', 'Cycling', 'Classic Soul', 'Hiking'],
+          avatar: createPortraitDataUrl({
+            gender: 'male',
+            skin: '#754328',
+            hairColor: '#180B12',
+            hairStyle: 'curls',
+            shirtColor: '#3D1940',
+            accentColor: '#E8998D',
+            bgTop: '#361134',
+            bgBottom: '#150615',
+          }),
+        },
+      ];
+
+      const state = {
+        lang: 'en',
+        activeScreen: 'home', // 'home' | 'chats' | 'watch' | 'dart'
+        gridCols: 4, // 4 or 5 compact columns
+        genderFilter: 'all', // all | female | male | online
+        searchQuery: '',
+        chatSearchQuery: '',
+        members: INITIAL_MEMBERS.map((m) => ({
+          ...m,
+          filterPreset: 'natural',
+          messages: [
+            { sender: 'them', text: m.lastMsg, time: m.timeLabel },
+          ],
+        })),
+        selectedMemberId: 'selamawit-z',
+        chatMemberId: 'selamawit-z',
+        chatDraft: '',
+        profileModalMemberId: null,
+        activeCall: null, // { memberId, mode: 'video' | 'voice', muted, cameraOn, screenSharing, seconds }
+        toastMessage: null,
+      };
+
+      let callTimerInterval = null;
+      let toastTimeout = null;
+
+      function t(key) {
+        const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+        return dict[key] || TRANSLATIONS.en[key] || key;
+      }
+
+      function showToast(msg) {
+        state.toastMessage = msg;
+        if (toastTimeout) clearTimeout(toastTimeout);
+        render();
+        toastTimeout = setTimeout(() => {
+          state.toastMessage = null;
+          render();
+        }, 2800);
+      }
+
+      function getFilterCss(preset) {
+        switch (preset) {
+          case 'champagne':
+            return 'contrast(1.06) saturate(1.14) sepia(0.15)';
+          case 'dramatic':
+            return 'contrast(1.16) brightness(0.96) saturate(1.08)';
+          case 'soft':
+            return 'brightness(1.04) contrast(0.96) saturate(1.05)';
+          default:
+            return 'none';
+        }
+      }
+
+      function getFilteredMembers() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return state.members.filter((m) => {
+          if (state.genderFilter === 'female' && m.gender !== 'female') return false;
+          if (state.genderFilter === 'male' && m.gender !== 'male') return false;
+          if (state.genderFilter === 'online' && !m.online) return false;
+          if (!q) return true;
+          return (
+            m.name.toLowerCase().includes(q) ||
+            m.city.toLowerCase().includes(q) ||
+            m.origin.toLowerCase().includes(q) ||
+            m.interests.some((i) => i.toLowerCase().includes(q)) ||
+            m.languages.some((l) => l.toLowerCase().includes(q))
+          );
+        });
+      }
+
+      function openCall(memberId, mode) {
+        const member =
+          state.members.find((m) => m.id === memberId) ||
+          state.members.find((m) => m.id === state.selectedMemberId) ||
+          state.members[0];
+
+        state.activeCall = {
+          memberId: member.id,
+          mode, // 'video' or 'voice'
+          muted: false,
+          cameraOn: mode === 'video',
+          screenSharing: false,
+          seconds: 20,
+        };
+
+        if (callTimerInterval) clearInterval(callTimerInterval);
+        callTimerInterval = setInterval(() => {
+          if (state.activeCall) {
+            state.activeCall.seconds += 1;
+            const timerEl = document.getElementById('live-call-timer');
+            if (timerEl) {
+              timerEl.textContent = formatDuration(state.activeCall.seconds);
+            }
+          }
+        }, 1000);
+
+        render();
+      }
+
+      function closeCall() {
+        if (callTimerInterval) {
+          clearInterval(callTimerInterval);
+          callTimerInterval = null;
+        }
+        state.activeCall = null;
+        render();
+      }
+
+      function formatDuration(sec) {
+        const mins = String(Math.floor(sec / 60)).padStart(2, '0');
+        const rem = String(sec % 60).padStart(2, '0');
+        return `${mins}:${rem}`;
+      }
+
+      function handlePhotoUpload(memberId, file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const target = state.members.find((m) => m.id === memberId);
+          state.members = state.members.map((m) =>
+            m.id === memberId ? { ...m, avatar: String(reader.result) } : m
+          );
+          showToast(`${t('photoUpdatedToast')} ${target ? target.name : 'Member'}`);
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function resetAllPhotos() {
+        state.members = state.members.map((m) => {
+          const orig = INITIAL_MEMBERS.find((im) => im.id === m.id);
+          return { ...m, avatar: orig ? orig.avatar : m.avatar, filterPreset: 'natural' };
+        });
+        showToast(t('resetSamplePhotos'));
+      }
+
+      function getFullFlutterReplacementCode() {
+        return `// Full Replacement Blueprint: lib/screens/luxury_dating_shell.dart
+import 'dart:async';
+import 'package:flutter/material.dart';
+
+enum AppLanguage {
+  amharic('አማርኛ', 'Amharic', TextDirection.ltr),
+  oromoo('Afaan Oromoo', 'Oromoo', TextDirection.ltr),
+  english('English', 'English', TextDirection.ltr),
+  somali('Soomaali', 'Somali', TextDirection.ltr),
+  arabic('العربية', 'Arabic', TextDirection.rtl),
+  tigrinya('ትግርኛ', 'Tigrinya', TextDirection.ltr);
+
+  const AppLanguage(this.nativeName, this.englishName, this.direction);
+  final String nativeName;
+  final String englishName;
+  final TextDirection direction;
+}
+
+class LuxuryMember {
+  const LuxuryMember({
+    required this.id,
+    required this.name,
+    required this.age,
+    required this.isFemale,
+    required this.city,
+    required this.origin,
+    required this.bio,
+    required this.languages,
+    required this.avatarUrl,
+    this.isOnline = true,
+  });
+
+  final String id;
+  final String name;
+  final int age;
+  final bool isFemale;
+  final String city;
+  final String origin;
+  final String bio;
+  final List<String> languages;
+  final String avatarUrl;
+  final bool isOnline;
+}
+
+class LuxuryDatingShell extends StatefulWidget {
+  const LuxuryDatingShell({super.key});
+
+  @override
+  State<LuxuryDatingShell> createState() => _LuxuryDatingShellState();
+}
+
+class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
+  static const Color bgAubergine = Color(0xFF140514);
+  static const Color cardAubergine = Color(0xFF280D28);
+  static const Color champagneGold = Color(0xFFDFB76D);
+  static const Color softChampagne = Color(0xFFF5E2BA);
+
+  AppLanguage _language = AppLanguage.english;
+  int _navIndex = 0; // 0: Home Grid, 1: Chats, 2: Watch
+  int _gridColumns = 4; // Compact 4 or 5 columns across
+  String _genderFilter = 'all';
+  VoidCallback? _sheetSetState;
+  Timer? _callTimer;
+  int _callSeconds = 0;
+  String? _activeCallSummary;
+  bool _callVideoEnabled = false;
+  bool _callMuted = false;
+
+  final List<LuxuryMember> _members = const [
+    LuxuryMember(
+      id: 'selamawit-z',
+      name: 'Selamawit Z.',
+      age: 26,
+      isFemale: true,
+      city: 'Addis Ababa',
+      origin: 'Bole, Addis Ababa',
+      bio: 'Architectural designer & specialty coffee lover in Addis Ababa.',
+      languages: ['አማርኛ', 'English'],
+      avatarUrl: 'https://placehold.co/240x240/2d102c/dfb76d?text=Selamawit+Z',
+    ),
+    LuxuryMember(
+      id: 'dawit-t',
+      name: 'Dawit T.',
+      age: 29,
+      isFemale: false,
+      city: 'Addis Ababa',
+      origin: 'Kazanchis, Addis Ababa',
+      bio: 'Product lead connecting Addis Ababa & East Africa.',
+      languages: ['አማርኛ', 'English'],
+      avatarUrl: 'https://placehold.co/240x240/25314d/dfb76d?text=Dawit+T',
+    ),
+    LuxuryMember(
+      id: 'mekdes-b',
+      name: 'Mekdes B.',
+      age: 25,
+      isFemale: true,
+      city: 'Hawassa',
+      origin: 'Lake Hawassa, Sidama',
+      bio: 'Healthcare specialist & lakeside sunset walker.',
+      languages: ['አማርኛ', 'Afaan Oromoo', 'English'],
+      avatarUrl: 'https://placehold.co/240x240/4b1846/f5e2ba?text=Mekdes+B',
+    ),
+    LuxuryMember(
+      id: 'bereket-a',
+      name: 'Bereket A.',
+      age: 31,
+      isFemale: false,
+      city: 'Edmonton',
+      origin: 'Edmonton, AB • Gondar Roots',
+      bio: 'Civil engineer & community mentor in Edmonton.',
+      languages: ['English', 'አማርኛ'],
+      avatarUrl: 'https://placehold.co/240x240/2d1a3b/dfb76d?text=Bereket+A',
+    ),
+  ];
+
+  // Bridge controller stream updates to both shell and open modal bottom sheet
+  void _handleStreamsUpdated() {
+    if (!mounted) return;
+    setState(() {});
+    _sheetSetState?.call();
+  }
+
+  void _startCallTimer() {
+    _callTimer?.cancel();
+    _callSeconds = 0;
+    _callTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _activeCallSummary == null) return;
+      setState(() => _callSeconds += 1);
+      _sheetSetState?.call();
+    });
+  }
+
+  Future<void> _endActiveCall() async {
+    _callTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _sheetSetState = null;
+      _activeCallSummary = null;
+      _callVideoEnabled = false;
+      _callMuted = false;
+      _callSeconds = 0;
+    });
+  }
+
+  void _openMemberProfile(LuxuryMember member) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: cardAubergine,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            _sheetSetState = () {
+              if (context.mounted) setModalState(() {});
+            };
+            return Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 32,
+                        backgroundImage: NetworkImage(member.avatarUrl),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '\${member.name}, \${member.age}',
+                              style: const TextStyle(
+                                color: softChampagne,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              member.origin,
+                              style: const TextStyle(color: champagneGold, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(member.bio, style: const TextStyle(color: softChampagne)),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _startCall(member, isVideo: false);
+                          },
+                          icon: const Icon(Icons.call_rounded),
+                          label: const Text('Voice'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _startCall(member, isVideo: true);
+                          },
+                          icon: const Icon(Icons.videocam_rounded),
+                          label: const Text('Video'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    ).whenComplete(() {
+      _sheetSetState = null;
+    });
+  }
+
+  void _startCall(LuxuryMember member, {required bool isVideo}) {
+    setState(() {
+      _activeCallSummary = '\${member.name} • \${member.city}';
+      _callVideoEnabled = isVideo;
+      _callMuted = false;
+    });
+    _startCallTimer();
+    _handleStreamsUpdated();
+  }
+
+  @override
+  void dispose() {
+    _callTimer?.cancel();
+    _sheetSetState = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visibleMembers = _members.where((m) {
+      if (_genderFilter == 'female') return m.isFemale;
+      if (_genderFilter == 'male') return !m.isFemale;
+      if (_genderFilter == 'online') return m.isOnline;
+      return true;
+    }).toList();
+
+    return Directionality(
+      textDirection: _language.direction,
+      child: Scaffold(
+        backgroundColor: bgAubergine,
+        appBar: AppBar(
+          backgroundColor: cardAubergine,
+          title: Text(
+            'Diaspora Gold • \${visibleMembers.first.city}',
+            style: const TextStyle(color: softChampagne, fontWeight: FontWeight.bold),
+          ),
+          actions: [
+            DropdownButton<AppLanguage>(
+              value: _language,
+              dropdownColor: cardAubergine,
+              underline: const SizedBox.shrink(),
+              items: AppLanguage.values
+                  .map(
+                    (lang) => DropdownMenuItem(
+                      value: lang,
+                      child: Text(
+                        lang.nativeName,
+                        style: const TextStyle(color: champagneGold),
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _language = val);
+              },
+            ),
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(14),
+          children: [
+            // Home Quick Actions: Gift Box, Watch, Chat, Voice Call, Video Call
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.card_giftcard, color: champagneGold, size: 18),
+                  label: const Text('Gift Box'),
+                  onPressed: () {},
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.play_circle, color: champagneGold, size: 18),
+                  label: const Text('Watch'),
+                  onPressed: () => setState(() => _navIndex = 2),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.chat_bubble, color: champagneGold, size: 18),
+                  label: const Text('Chat'),
+                  onPressed: () => setState(() => _navIndex = 1),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.call, color: champagneGold, size: 18),
+                  label: const Text('Voice Call'),
+                  onPressed: () => _startCall(visibleMembers.first, isVideo: false),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.videocam, color: champagneGold, size: 18),
+                  label: const Text('Video Call'),
+                  onPressed: () => _startCall(visibleMembers.first, isVideo: true),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // Compact 4 or 5 Column Member Grid
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: visibleMembers.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: _gridColumns,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 10,
+                childAspectRatio: 0.72,
+              ),
+              itemBuilder: (context, idx) {
+                final member = visibleMembers[idx];
+                return GestureDetector(
+                  onTap: () => _openMemberProfile(member),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: cardAubergine,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: champagneGold.withOpacity(0.28)),
+                    ),
+                    padding: const EdgeInsets.all(6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              member.avatarUrl,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          member.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: softChampagne,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          member.city,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: champagneGold, fontSize: 10),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (_activeCallSummary != null) ...[
+              const SizedBox(height: 16),
+              ListTile(
+                tileColor: cardAubergine,
+                title: Text('\$_activeCallSummary (\${_callSeconds}s)', style: const TextStyle(color: softChampagne)),
+                trailing: IconButton(
+                  icon: const Icon(Icons.call_end, color: Colors.redAccent),
+                  onPressed: _endActiveCall,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}`;
+      }
+
+      function renderTopHeader() {
+        const currentMember =
+          state.members.find((m) => m.id === state.selectedMemberId) || state.members[0];
+
+        return `
+          <header class="sticky top-0 z-30 glass-panel border-b border-champagne-400/20">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+              <!-- Reference-style Top User & Location Bar -->
+              <div class="flex items-center gap-3">
+                <button
+                  type="button"
+                  data-action="open-profile"
+                  data-member-id="${currentMember.id}"
+                  class="relative live-ring w-11 h-11 rounded-full overflow-hidden gold-border shrink-0 focus:outline-none"
+                  title="${escapeHtml(t('viewProfile'))}"
+                >
+                  <img
+                    src="${currentMember.avatar}"
+                    alt="${escapeHtml(currentMember.name)}"
+                    class="w-full h-full object-cover"
+                    style="filter: ${getFilterCss(currentMember.filterPreset)}"
+                  />
+                </button>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm sm:text-base font-bold text-champagne-100">
+                      ${escapeHtml(t('greetingPrefix'))} ${escapeHtml(currentMember.name)}
+                    </span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] bg-champagne-400/15 text-champagne-300 border border-champagne-400/30">
+                      📍 ${escapeHtml(currentMember.city)}
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-champagne-300/80">${escapeHtml(t('brandSub'))}</p>
+                </div>
+              </div>
+
+              <!-- Screen Switcher (Home / Chats / Video Call / Dart Code) -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-action="switch-screen"
+                  data-screen="home"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    state.activeScreen === 'home'
+                      ? 'gold-gradient-btn border-champagne-300'
+                      : 'bg-aubergine-800/80 text-champagne-200 border-champagne-400/25 hover:border-champagne-400/50'
+                  }"
+                >
+                  🏠 ${escapeHtml(t('navHome'))}
+                </button>
+                <button
+                  type="button"
+                  data-action="switch-screen"
+                  data-screen="chats"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    state.activeScreen === 'chats'
+                      ? 'gold-gradient-btn border-champagne-300'
+                      : 'bg-aubergine-800/80 text-champagne-200 border-champagne-400/25 hover:border-champagne-400/50'
+                  }"
+                >
+                  💬 ${escapeHtml(t('navChats'))}
+                </button>
+                <button
+                  type="button"
+                  data-action="start-call"
+                  data-mode="video"
+                  data-member-id="${currentMember.id}"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-aubergine-800/80 hover:bg-aubergine-700 text-champagne-200 border border-champagne-400/30 transition"
+                >
+                  📹 ${escapeHtml(t('navVideo'))}
+                </button>
+                <button
+                  type="button"
+                  data-action="switch-screen"
+                  data-screen="dart"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    state.activeScreen === 'dart'
+                      ? 'gold-gradient-btn border-champagne-300'
+                      : 'bg-aubergine-800/80 text-champagne-200 border-champagne-400/25 hover:border-champagne-400/50'
+                  }"
+                >
+                  📱 ${escapeHtml(t('navDart'))}
+                </button>
+
+                <!-- 6-Language Switcher -->
+                <label class="sr-only" for="language-select">Language</label>
+                <select
+                  id="language-select"
+                  class="rounded-xl bg-aubergine-950/90 border border-champagne-400/35 px-2.5 py-1.5 text-xs font-semibold text-champagne-200 focus:outline-none focus:border-champagne-400 cursor-pointer"
+                >
+                  ${LANGUAGES.map(
+                    (l) => `
+                    <option value="${l.code}" ${state.lang === l.code ? 'selected' : ''}>
+                      ${l.native} (${l.label})
+                    </option>
+                  `
+                  ).join('')}
+                </select>
+              </div>
+            </div>
+          </header>
+        `;
+      }
+
+      function renderQuickActionBar(spotlightMember) {
+        return `
+          <section class="glass-panel rounded-2xl p-3.5 sm:p-4 shadow-plum">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-champagne-400"></span>
+                <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-champagne-300">
+                  ${escapeHtml(t('quickActionsTitle'))}
+                </h2>
+              </div>
+              <button
+                type="button"
+                data-action="open-profile"
+                data-member-id="${spotlightMember.id}"
+                class="text-xs text-champagne-300 hover:text-champagne-200 underline underline-offset-4"
+              >
+                ${escapeHtml(t('viewProfile'))}: ${escapeHtml(spotlightMember.name)}
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <button
+                type="button"
+                data-action="send-gift"
+                data-member-id="${spotlightMember.id}"
+                class="group flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 bg-aubergine-800/85 hover:bg-aubergine-700/90 border border-champagne-400/30 text-champagne-200 text-xs sm:text-sm font-semibold transition"
+              >
+                <span class="text-base group-hover:scale-110 transition-transform">🎁</span>
+                <span>${escapeHtml(t('giftBtn'))}</span>
+              </button>
+
+              <button
+                type="button"
+                data-action="switch-screen"
+                data-screen="watch"
+                class="group flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 bg-aubergine-800/85 hover:bg-aubergine-700/90 border border-champagne-400/30 text-champagne-200 text-xs sm:text-sm font-semibold transition"
+              >
+                <span class="text-base group-hover:scale-110 transition-transform">🎬</span>
+                <span>${escapeHtml(t('watchBtn'))}</span>
+              </button>
+
+              <button
+                type="button"
+                data-action="switch-screen"
+                data-screen="chats"
+                class="group flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 bg-aubergine-800/85 hover:bg-aubergine-700/90 border border-champagne-400/30 text-champagne-200 text-xs sm:text-sm font-semibold transition"
+              >
+                <span class="text-base group-hover:scale-110 transition-transform">💬</span>
+                <span>${escapeHtml(t('chatBtn'))}</span>
+              </button>
+
+              <button
+                type="button"
+                data-action="start-call"
+                data-mode="voice"
+                data-member-id="${spotlightMember.id}"
+                class="group flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 bg-aubergine-700/90 hover:bg-aubergine-600 border border-champagne-400/45 text-champagne-100 text-xs sm:text-sm font-semibold transition"
+              >
+                <span class="text-base group-hover:scale-110 transition-transform">📞</span>
+                <span>${escapeHtml(t('voiceBtn'))}</span>
+              </button>
+
+              <button
+                type="button"
+                data-action="start-call"
+                data-mode="video"
+                data-member-id="${spotlightMember.id}"
+                class="col-span-2 sm:col-span-1 group flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 gold-gradient-btn text-xs sm:text-sm font-bold shadow-gold transition"
+              >
+                <span class="text-base group-hover:scale-110 transition-transform">📹</span>
+                <span>${escapeHtml(t('videoBtn'))}</span>
+              </button>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderHeroAndGoalsBanner(spotlightMember) {
+        return `
+          <section class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+            <!-- Left Reference Featured Banner ("Long-term partner") -->
+            <div class="md:col-span-7 relative rounded-2xl overflow-hidden border border-champagne-400/30 bg-gradient-to-r from-aubergine-800 via-aubergine-900 to-aubergine-950 p-4 sm:p-5 flex flex-col justify-between min-h-[160px] shadow-plum">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-aubergine-950/80 text-champagne-300 border border-champagne-400/30">
+                  📍 ${escapeHtml(spotlightMember.origin)}
+                </span>
+                <button
+                  type="button"
+                  data-action="open-profile"
+                  data-member-id="${spotlightMember.id}"
+                  class="text-xs font-semibold text-champagne-300 hover:text-champagne-100 underline"
+                >
+                  ${escapeHtml(t('viewProfile'))}
+                </button>
+              </div>
+
+              <div class="mt-4 flex items-end justify-between gap-3">
+                <div>
+                  <h2 class="font-display text-xl sm:text-2xl font-bold text-champagne-100">
+                    ${escapeHtml(t('featuredTitle'))}
+                  </h2>
+                  <p class="text-xs text-champagne-300/80 mt-0.5">
+                    ${escapeHtml(t('featuredSub'))}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-action="start-call"
+                  data-mode="video"
+                  data-member-id="${spotlightMember.id}"
+                  class="px-3.5 py-2 rounded-xl gold-gradient-btn text-xs shrink-0 shadow-gold"
+                >
+                  📹 ${escapeHtml(t('videoBtn'))}
+                </button>
+              </div>
+            </div>
+
+            <!-- Right Reference Goal-Driven Discovery Cards -->
+            <div class="md:col-span-5 glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-plum">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-champagne-300">
+                  ${escapeHtml(t('goalHeading'))}
+                </h3>
+                <span class="text-[11px] text-champagne-300/70">View all</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 flex-1">
+                <button
+                  type="button"
+                  data-action="set-filter"
+                  data-filter="all"
+                  class="rounded-xl bg-aubergine-950/85 border border-champagne-400/20 hover:border-champagne-400/50 p-2.5 flex flex-col justify-between text-start transition"
+                >
+                  <span class="text-[10px] font-semibold text-champagne-300/80">5.2k</span>
+                  <span class="text-xs font-bold text-champagne-100 leading-tight">${escapeHtml(t('seriousDaters'))}</span>
+                </button>
+                <button
+                  type="button"
+                  data-action="set-filter"
+                  data-filter="online"
+                  class="rounded-xl bg-aubergine-950/85 border border-champagne-400/20 hover:border-champagne-400/50 p-2.5 flex flex-col justify-between text-start transition"
+                >
+                  <span class="text-[10px] font-semibold text-emerald-400">1.9k</span>
+                  <span class="text-xs font-bold text-champagne-100 leading-tight">${escapeHtml(t('freeTonight'))}</span>
+                </button>
+                <button
+                  type="button"
+                  data-action="set-filter"
+                  data-filter="female"
+                  class="rounded-xl bg-aubergine-950/85 border border-champagne-400/20 hover:border-champagne-400/50 p-2.5 flex flex-col justify-between text-start transition"
+                >
+                  <span class="text-[10px] font-semibold text-champagne-300/80">3.1k</span>
+                  <span class="text-xs font-bold text-champagne-100 leading-tight">${escapeHtml(t('newFriend'))}</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderCompactMemberGrid(members) {
+        const gridColsClass =
+          state.gridCols === 5
+            ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-5'
+            : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4';
+
+        return `
+          <section class="glass-panel rounded-2xl p-3.5 sm:p-5 shadow-plum">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+              <div>
+                <h1 class="font-display text-lg sm:text-xl font-bold text-champagne-200 tracking-wide">
+                  ${escapeHtml(t('discoverHeader'))}
+                </h1>
+                <p class="text-xs text-champagne-300/75">
+                  ${members.length} ${escapeHtml(t('membersCountSuffix'))}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Search -->
+                <input
+                  id="member-search-input"
+                  type="text"
+                  value="${escapeHtml(state.searchQuery)}"
+                  placeholder="${escapeHtml(t('searchPlaceholder'))}"
+                  class="rounded-xl bg-aubergine-950/90 border border-champagne-400/25 px-3 py-1.5 text-xs text-champagne-100 placeholder:text-champagne-300/45 focus:outline-none focus:border-champagne-400 w-44 sm:w-52"
+                />
+
+                <!-- Gender / Online Filters -->
+                <div class="inline-flex rounded-xl bg-aubergine-950/90 p-1 border border-champagne-400/20 text-xs">
+                  ${[
+                    { id: 'all', label: t('allFilter') },
+                    { id: 'female', label: t('womenFilter') },
+                    { id: 'male', label: t('menFilter') },
+                    { id: 'online', label: t('onlineFilter') },
+                  ]
+                    .map(
+                      (f) => `
+                    <button
+                      type="button"
+                      data-action="set-filter"
+                      data-filter="${f.id}"
+                      class="px-2.5 py-1 rounded-lg font-medium transition ${
+                        state.genderFilter === f.id
+                          ? 'bg-champagne-400 text-aubergine-950 font-bold'
+                          : 'text-champagne-300 hover:text-champagne-100'
+                      }"
+                    >
+                      ${escapeHtml(f.label)}
+                    </button>
+                  `
+                    )
+                    .join('')}
+                </div>
+
+                <!-- 4-Column vs 5-Column Compact Toggle -->
+                <div class="inline-flex items-center rounded-xl bg-aubergine-950/90 p-1 border border-champagne-400/25 text-xs">
+                  <button
+                    type="button"
+                    data-action="set-cols"
+                    data-cols="4"
+                    class="px-2.5 py-1 rounded-lg font-semibold transition ${
+                      state.gridCols === 4
+                        ? 'gold-gradient-btn'
+                        : 'text-champagne-300 hover:text-champagne-100'
+                    }"
+                  >
+                    ${escapeHtml(t('cols4'))}
+                  </button>
+                  <button
+                    type="button"
+                    data-action="set-cols"
+                    data-cols="5"
+                    class="px-2.5 py-1 rounded-lg font-semibold transition ${
+                      state.gridCols === 5
+                        ? 'gold-gradient-btn'
+                        : 'text-champagne-300 hover:text-champagne-100'
+                    }"
+                  >
+                    ${escapeHtml(t('cols5'))}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            ${
+              members.length === 0
+                ? `<div class="rounded-xl bg-aubergine-950/60 border border-champagne-400/20 p-8 text-center text-sm text-champagne-300/80">
+                    No matching members found.
+                   </div>`
+                : `<div class="grid ${gridColsClass} gap-2.5 sm:gap-3">
+                    ${members
+                      .map((m) => {
+                        const isSelected = m.id === state.selectedMemberId;
+                        return `
+                          <article
+                            class="group relative rounded-xl bg-aubergine-950/85 border ${
+                              isSelected
+                                ? 'border-champagne-400 ring-1 ring-champagne-400/50'
+                                : 'border-champagne-400/20 hover:border-champagne-400/55'
+                            } p-2 transition flex flex-col"
+                          >
+                            <button
+                              type="button"
+                              data-action="open-profile"
+                              data-member-id="${m.id}"
+                              class="relative aspect-square w-full rounded-lg overflow-hidden mb-1.5 focus:outline-none text-start"
+                              title="${escapeHtml(t('viewProfile'))}"
+                            >
+                              <img
+                                src="${m.avatar}"
+                                alt="${escapeHtml(m.name)}"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                style="filter: ${getFilterCss(m.filterPreset)}"
+                              />
+                              ${
+                                m.online
+                                  ? `<span class="absolute top-1.5 end-1.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-aubergine-950"></span>`
+                                  : ''
+                              }
+                              <span class="absolute bottom-1 start-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-aubergine-950/80 text-champagne-200 border border-champagne-400/25">
+                                ${m.age}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              data-action="open-profile"
+                              data-member-id="${m.id}"
+                              class="text-start focus:outline-none"
+                            >
+                              <p class="text-xs font-bold text-champagne-100 group-hover:text-champagne-300 truncate">
+                                ${escapeHtml(m.name)}
+                              </p>
+                              <p class="text-[10px] text-champagne-300/75 truncate">
+                                ${escapeHtml(m.city)}
+                              </p>
+                            </button>
+
+                            <div class="mt-1.5 pt-1.5 border-t border-champagne-400/10 flex items-center justify-between gap-1">
+                              <button
+                                type="button"
+                                data-action="start-call"
+                                data-mode="voice"
+                                data-member-id="${m.id}"
+                                class="flex-1 py-1 rounded bg-aubergine-800/85 hover:bg-aubergine-700 text-[10px] font-semibold text-champagne-200"
+                                title="${escapeHtml(t('startVoice'))}"
+                              >
+                                📞
+                              </button>
+                              <button
+                                type="button"
+                                data-action="start-call"
+                                data-mode="video"
+                                data-member-id="${m.id}"
+                                class="flex-1 py-1 rounded bg-champagne-400/20 hover:bg-champagne-400/35 text-[10px] font-semibold text-champagne-200"
+                                title="${escapeHtml(t('startVideo'))}"
+                              >
+                                📹
+                              </button>
+                              <button
+                                type="button"
+                                data-action="select-spotlight"
+                                data-member-id="${m.id}"
+                                class="px-1.5 py-1 rounded text-[10px] ${
+                                  isSelected
+                                    ? 'bg-champagne-400 text-aubergine-950 font-bold'
+                                    : 'text-champagne-300/70 hover:text-champagne-200'
+                                }"
+                                title="Spotlight target"
+                              >
+                                ★
+                              </button>
+                            </div>
+                          </article>
+                        `;
+                      })
+                      .join('')}
+                  </div>`
+            }
+          </section>
+        `;
+      }
+
+      function renderRightSidebar(spotlightMember) {
+        return `
+          <aside class="flex flex-col gap-4">
+            <!-- Custom Photo Upload & Filter Control -->
+            <div class="glass-panel rounded-2xl p-4 shadow-plum">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-champagne-300">
+                  ${escapeHtml(t('filterCropLabel'))}
+                </span>
+                <button
+                  type="button"
+                  data-action="reset-photos"
+                  class="text-[11px] text-champagne-300/80 hover:text-champagne-200 underline"
+                >
+                  ${escapeHtml(t('resetSamplePhotos'))}
+                </button>
+              </div>
+
+              <div class="flex items-center gap-3 mb-3">
+                <img
+                  src="${spotlightMember.avatar}"
+                  alt="${escapeHtml(spotlightMember.name)}"
+                  class="w-12 h-12 rounded-xl object-cover gold-border shrink-0"
+                  style="filter: ${getFilterCss(spotlightMember.filterPreset)}"
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-champagne-100 truncate">${escapeHtml(spotlightMember.name)}</p>
+                  <label class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-aubergine-800 hover:bg-aubergine-700 border border-champagne-400/30 text-[11px] font-semibold text-champagne-200 cursor-pointer transition">
+                    <span>📷 ${escapeHtml(t('uploadPhoto'))}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      data-upload-member-id="${spotlightMember.id}"
+                      class="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+                ${['natural', 'champagne', 'dramatic', 'soft']
+                  .map(
+                    (preset) => `
+                  <button
+                    type="button"
+                    data-action="set-photo-filter"
+                    data-member-id="${spotlightMember.id}"
+                    data-preset="${preset}"
+                    class="py-1.5 rounded-lg capitalize font-semibold border transition ${
+                      spotlightMember.filterPreset === preset
+                        ? 'gold-gradient-btn border-champagne-300'
+                        : 'bg-aubergine-950/80 text-champagne-300 border-champagne-400/20'
+                    }"
+                  >
+                    ${preset}
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <!-- Reference Center-Screen Messages / Chat Preview -->
+            <div class="glass-panel rounded-2xl p-4 shadow-plum">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h2 class="text-sm font-bold text-champagne-100">${escapeHtml(t('messagesTitle'))}</h2>
+                  <p class="text-[11px] text-emerald-400">● ${escapeHtml(spotlightMember.city)} • ${escapeHtml(t('activeNowLabel'))}</p>
+                </div>
+                <button
+                  type="button"
+                  data-action="switch-screen"
+                  data-screen="chats"
+                  class="text-xs font-semibold text-champagne-300 hover:text-champagne-100 underline"
+                >
+                  ${escapeHtml(t('openChat'))}
+                </button>
+              </div>
+
+              <!-- Stories Strip -->
+              <div class="flex items-center gap-2.5 overflow-x-auto pb-2 mb-2.5 custom-scroll">
+                ${state.members
+                  .slice(0, 6)
+                  .map(
+                    (m) => `
+                  <button
+                    type="button"
+                    data-action="open-chat-thread"
+                    data-member-id="${m.id}"
+                    class="flex flex-col items-center shrink-0 focus:outline-none"
+                  >
+                    <img
+                      src="${m.avatar}"
+                      alt="${escapeHtml(m.name)}"
+                      class="w-11 h-11 rounded-full object-cover border-2 border-champagne-400/65"
+                      style="filter: ${getFilterCss(m.filterPreset)}"
+                    />
+                    <span class="text-[10px] text-champagne-200 mt-1 max-w-[54px] truncate">
+                      ${escapeHtml(m.name.split(' ')[0])}
+                    </span>
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+
+              <div class="space-y-2 max-h-64 overflow-y-auto custom-scroll">
+                ${state.members
+                  .slice(0, 5)
+                  .map(
+                    (m) => `
+                  <div class="flex items-center justify-between gap-2 rounded-xl bg-aubergine-950/75 border border-champagne-400/15 p-2">
+                    <button
+                      type="button"
+                      data-action="open-chat-thread"
+                      data-member-id="${m.id}"
+                      class="flex items-center gap-2.5 min-w-0 flex-1 text-start focus:outline-none"
+                    >
+                      <img
+                        src="${m.avatar}"
+                        alt="${escapeHtml(m.name)}"
+                        class="w-9 h-9 rounded-full object-cover border border-champagne-400/35 shrink-0"
+                        style="filter: ${getFilterCss(m.filterPreset)}"
+                      />
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-champagne-100 truncate">${escapeHtml(m.name)}</p>
+                        <p class="text-[10px] text-champagne-300/70 truncate">${escapeHtml(m.lastMsg)}</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      data-action="start-call"
+                      data-mode="video"
+                      data-member-id="${m.id}"
+                      class="p-1.5 rounded-lg bg-champagne-400/20 hover:bg-champagne-400/35 text-xs shrink-0"
+                      title="${escapeHtml(t('startVideo'))}"
+                    >
+                      📹
+                    </button>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </aside>
+        `;
+      }
+
+      function renderChatsScreen() {
+        const q = state.chatSearchQuery.trim().toLowerCase();
+        const threads = state.members.filter(
+          (m) =>
+            !q ||
+            m.name.toLowerCase().includes(q) ||
+            m.lastMsg.toLowerCase().includes(q) ||
+            m.city.toLowerCase().includes(q)
+        );
+        const activeThread =
+          state.members.find((m) => m.id === state.chatMemberId) || threads[0] || state.members[0];
+
+        return `
+          <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-plum">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h1 class="font-display text-xl font-bold text-champagne-100">${escapeHtml(t('messagesTitle'))}</h1>
+                <p class="text-xs text-emerald-400">● ${escapeHtml(activeThread.city)} • ${escapeHtml(t('activeNowLabel'))}</p>
+              </div>
+              <input
+                id="chat-search-input"
+                type="text"
+                value="${escapeHtml(state.chatSearchQuery)}"
+                placeholder="${escapeHtml(t('chatSearchPlaceholder'))}"
+                class="rounded-xl bg-aubergine-950/90 border border-champagne-400/25 px-3 py-1.5 text-xs text-champagne-100 w-full sm:w-64 focus:outline-none focus:border-champagne-400"
+              />
+            </div>
+
+            <!-- Online Members Strip -->
+            <div class="flex items-center gap-3 overflow-x-auto pb-3 mb-4 border-b border-champagne-400/15 custom-scroll">
+              ${state.members.map(
+                (m) => `
+                <button
+                  type="button"
+                  data-action="open-chat-thread"
+                  data-member-id="${m.id}"
+                  class="flex flex-col items-center shrink-0 focus:outline-none"
+                >
+                  <div class="relative">
+                    <img
+                      src="${m.avatar}"
+                      alt="${escapeHtml(m.name)}"
+                      class="w-12 h-12 rounded-full object-cover border-2 ${
+                        m.id === activeThread.id ? 'border-champagne-400' : 'border-champagne-400/35'
+                      }"
+                    />
+                    ${
+                      m.online
+                        ? `<span class="absolute bottom-0 end-0 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-aubergine-950"></span>`
+                        : ''
+                    }
+                  </div>
+                  <span class="text-[11px] text-champagne-200 mt-1 max-w-[64px] truncate">${escapeHtml(m.name.split(' ')[0])}</span>
+                </button>
+              `
+              ).join('')}
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <!-- Thread List -->
+              <div class="md:col-span-5 space-y-2 max-h-[420px] overflow-y-auto custom-scroll">
+                ${threads.map(
+                  (m) => `
+                  <button
+                    type="button"
+                    data-action="open-chat-thread"
+                    data-member-id="${m.id}"
+                    class="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl border text-start transition ${
+                      m.id === activeThread.id
+                        ? 'bg-aubergine-800/90 border-champagne-400/50'
+                        : 'bg-aubergine-950/75 border-champagne-400/15 hover:border-champagne-400/35'
+                    }"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <img src="${m.avatar}" alt="${escapeHtml(m.name)}" class="w-10 h-10 rounded-full object-cover border border-champagne-400/35 shrink-0" />
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-champagne-100 truncate">${escapeHtml(m.name)}</p>
+                        <p class="text-[11px] text-champagne-300/75 truncate">${escapeHtml(m.lastMsg)}</p>
+                      </div>
+                    </div>
+                    <span class="text-[10px] text-champagne-300/65 shrink-0">${escapeHtml(m.timeLabel)}</span>
+                  </button>
+                `
+                ).join('')}
+              </div>
+
+              <!-- Active Conversation -->
+              <div class="md:col-span-7 rounded-2xl bg-aubergine-950/85 border border-champagne-400/25 flex flex-col justify-between min-h-[380px]">
+                <div class="p-3 border-b border-champagne-400/15 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    data-action="open-profile"
+                    data-member-id="${activeThread.id}"
+                    class="flex items-center gap-2.5 text-start focus:outline-none"
+                  >
+                    <img src="${activeThread.avatar}" alt="${escapeHtml(activeThread.name)}" class="w-9 h-9 rounded-full object-cover border border-champagne-400/40" />
+                    <div>
+                      <p class="text-xs font-bold text-champagne-100">${escapeHtml(activeThread.name)}</p>
+                      <p class="text-[10px] text-champagne-300/75">${escapeHtml(activeThread.origin)}</p>
+                    </div>
+                  </button>
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-action="start-call"
+                      data-mode="voice"
+                      data-member-id="${activeThread.id}"
+                      class="px-2.5 py-1.5 rounded-lg bg-aubergine-800 hover:bg-aubergine-700 text-xs font-semibold text-champagne-200"
+                    >
+                      📞
+                    </button>
+                    <button
+                      type="button"
+                      data-action="start-call"
+                      data-mode="video"
+                      data-member-id="${activeThread.id}"
+                      class="px-2.5 py-1.5 rounded-lg gold-gradient-btn text-xs"
+                    >
+                      📹
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex-1 p-3.5 space-y-2.5 overflow-y-auto custom-scroll max-h-[260px]">
+                  ${(activeThread.messages || [])
+                    .map(
+                      (msg) => `
+                    <div class="flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'}">
+                      <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-xs ${
+                        msg.sender === 'me'
+                          ? 'gold-gradient-btn rounded-br-sm'
+                          : 'bg-aubergine-800/90 text-champagne-100 border border-champagne-400/20 rounded-bl-sm'
+                      }">
+                        <p>${escapeHtml(msg.text)}</p>
+                        <span class="block text-[9px] opacity-75 mt-1">${escapeHtml(msg.time)}</span>
+                      </div>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+
+                <form id="chat-send-form" class="p-3 border-t border-champagne-400/15 flex items-center gap-2">
+                  <input
+                    id="chat-draft-input"
+                    type="text"
+                    value="${escapeHtml(state.chatDraft)}"
+                    placeholder="${escapeHtml(t('sendMessagePlaceholder'))}"
+                    class="flex-1 rounded-xl bg-aubergine-900/90 border border-champagne-400/25 px-3 py-2 text-xs text-champagne-100 focus:outline-none focus:border-champagne-400"
+                  />
+                  <button type="submit" class="px-4 py-2 rounded-xl gold-gradient-btn text-xs">
+                    ${escapeHtml(t('sendBtn'))}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderWatchScreen() {
+        return `
+          <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-plum">
+            <div class="mb-4">
+              <h1 class="font-display text-xl font-bold text-champagne-100">${escapeHtml(t('watchFeedTitle'))}</h1>
+              <p class="text-xs text-champagne-300/80">${escapeHtml(t('watchFeedDesc'))}</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              ${state.members
+                .slice(0, 8)
+                .map(
+                  (m) => `
+                <div class="rounded-2xl bg-aubergine-950/85 border border-champagne-400/25 overflow-hidden flex flex-col justify-between">
+                  <div class="p-3 flex items-center gap-2.5">
+                    <img src="${m.avatar}" alt="${escapeHtml(m.name)}" class="w-11 h-11 rounded-full object-cover border border-champagne-400/50" />
+                    <div class="min-w-0">
+                      <button type="button" data-action="open-profile" data-member-id="${m.id}" class="text-xs font-bold text-champagne-100 hover:underline truncate block">
+                        ${escapeHtml(m.name)}, ${m.age}
+                      </button>
+                      <p class="text-[11px] text-champagne-300/75 truncate">${escapeHtml(m.city)}</p>
+                    </div>
+                  </div>
+                  <p class="px-3 text-xs text-champagne-200/90 line-clamp-2">${escapeHtml(m.bio)}</p>
+                  <div class="p-3 flex items-center gap-2">
+                    <button type="button" data-action="start-call" data-mode="voice" data-member-id="${m.id}" class="flex-1 py-1.5 rounded-lg bg-aubergine-800 hover:bg-aubergine-700 text-xs font-semibold text-champagne-200">
+                      📞 ${escapeHtml(t('startVoice'))}
+                    </button>
+                    <button type="button" data-action="start-call" data-mode="video" data-member-id="${m.id}" class="flex-1 py-1.5 rounded-lg gold-gradient-btn text-xs">
+                      📹 ${escapeHtml(t('startVideo'))}
+                    </button>
+                  </div>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderDartCodeScreen() {
+        const dartCode = getFullFlutterReplacementCode();
+        return `
+          <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-plum space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 class="font-display text-lg sm:text-xl font-bold text-champagne-100">
+                  ${escapeHtml(t('flutterBlueprint'))}
+                </h1>
+                <p class="text-xs text-champagne-300/80">
+                  Full Flutter/Dart implementation with compact 4/5-column grid, 6 languages, clickable profiles, and call sheet cleanup.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-action="copy-flutter"
+                class="px-3.5 py-2 rounded-xl gold-gradient-btn text-xs"
+              >
+                Copy Full Dart Code
+              </button>
+            </div>
+            <pre class="custom-scroll rounded-xl bg-aubergine-950/95 border border-champagne-400/25 p-3.5 text-[11px] leading-relaxed text-champagne-200 overflow-auto max-h-[560px]"><code>${escapeHtml(dartCode)}</code></pre>
+          </section>
+        `;
+      }
+
+      function renderProfileModal() {
+        if (!state.profileModalMemberId) return '';
+        const member = state.members.find((m) => m.id === state.profileModalMemberId);
+        if (!member) return '';
+
+        return `
+          <div class="fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" data-action="close-profile-backdrop">
+            <div class="relative w-full max-w-lg rounded-3xl glass-panel border border-champagne-400/40 shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+              <div class="relative h-56 sm:h-64 bg-aubergine-950">
+                <img
+                  src="${member.avatar}"
+                  alt="${escapeHtml(member.name)}"
+                  class="w-full h-full object-cover"
+                  style="filter: ${getFilterCss(member.filterPreset)}"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-aubergine-950 via-aubergine-950/30 to-transparent"></div>
+                <button
+                  type="button"
+                  data-action="close-profile"
+                  class="absolute top-3 end-3 w-9 h-9 rounded-full bg-aubergine-950/85 border border-champagne-400/30 text-champagne-200 flex items-center justify-center hover:bg-aubergine-800"
+                >
+                  ✕
+                </button>
+                <div class="absolute bottom-3 start-4 end-4">
+                  <div class="flex items-center gap-2">
+                    <h3 class="font-display text-xl sm:text-2xl font-bold text-champagne-100">
+                      ${escapeHtml(member.name)}, ${member.age}
+                    </h3>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold gold-gradient-btn">Verified</span>
+                  </div>
+                  <p class="text-xs text-champagne-300">
+                    ${escapeHtml(t('originLabel'))}: <strong class="text-champagne-100">${escapeHtml(member.origin)}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <div class="p-4 sm:p-5 space-y-4 max-h-[60vh] overflow-y-auto custom-scroll">
+                <div>
+                  <h4 class="text-[11px] font-bold uppercase tracking-wider text-champagne-300/80 mb-1">
+                    ${escapeHtml(t('bioLabel'))}
+                  </h4>
+                  <p class="text-xs sm:text-sm text-champagne-100/95 leading-relaxed">
+                    ${escapeHtml(member.bio)}
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-champagne-300/80 mb-1.5">
+                      ${escapeHtml(t('languagesLabel'))}
+                    </h4>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${member.languages
+                        .map(
+                          (lang) =>
+                            `<span class="px-2.5 py-1 rounded-lg text-xs bg-aubergine-800/90 border border-champagne-400/25 text-champagne-200">${escapeHtml(lang)}</span>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-champagne-300/80 mb-1.5">
+                      ${escapeHtml(t('interestsLabel'))}
+                    </h4>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${member.interests
+                        .map(
+                          (item) =>
+                            `<span class="px-2.5 py-1 rounded-lg text-xs bg-champagne-400/15 border border-champagne-400/25 text-champagne-200">${escapeHtml(item)}</span>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-2">
+                  <button
+                    type="button"
+                    data-action="start-call"
+                    data-mode="voice"
+                    data-member-id="${member.id}"
+                    class="py-2.5 px-3 rounded-xl bg-aubergine-800 hover:bg-aubergine-700 border border-champagne-400/35 text-xs font-bold text-champagne-100"
+                  >
+                    📞 ${escapeHtml(t('startVoice'))}
+                  </button>
+                  <button
+                    type="button"
+                    data-action="start-call"
+                    data-mode="video"
+                    data-member-id="${member.id}"
+                    class="py-2.5 px-3 rounded-xl gold-gradient-btn text-xs"
+                  >
+                    📹 ${escapeHtml(t('startVideo'))}
+                  </button>
+                  <button
+                    type="button"
+                    data-action="send-gift"
+                    data-member-id="${member.id}"
+                    class="py-2.5 px-3 rounded-xl bg-aubergine-800 hover:bg-aubergine-700 border border-champagne-400/35 text-xs font-bold text-champagne-200"
+                  >
+                    🎁 ${escapeHtml(t('giftBtn'))}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderActiveCallModal() {
+        if (!state.activeCall) return '';
+        const member =
+          state.members.find((m) => m.id === state.activeCall.memberId) || state.members[0];
+        const selfMember = state.members.find((m) => m.id === 'dawit-t') || state.members[1];
+
+        return `
+          <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-6">
+            <div class="relative w-full max-w-md rounded-3xl overflow-hidden border border-champagne-400/45 bg-aubergine-950 shadow-2xl flex flex-col justify-between min-h-[540px]">
+              <!-- Right Reference-Inspired Active Call Stage -->
+              <div class="relative flex-1 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-aubergine-800/75 via-aubergine-950 to-black">
+                <img
+                  src="${member.avatar}"
+                  alt="${escapeHtml(member.name)}"
+                  class="w-32 h-32 sm:w-36 sm:h-36 rounded-full object-cover border-2 border-champagne-400 shadow-gold mb-4"
+                  style="filter: ${getFilterCss(member.filterPreset)}"
+                />
+                <h3 class="font-display text-2xl font-bold text-champagne-100">
+                  ${escapeHtml(member.name)}
+                </h3>
+                <p class="text-xs text-champagne-300 mt-0.5">${escapeHtml(member.city)}</p>
+                <p class="text-xs text-champagne-300/80 mt-2">${escapeHtml(t('callConnected'))}</p>
+                <span
+                  id="live-call-timer"
+                  class="mt-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-aubergine-900/90 border border-champagne-400/30 text-champagne-200"
+                >
+                  ${formatDuration(state.activeCall.seconds)}
+                </span>
+
+                <!-- PiP Self-View -->
+                ${
+                  state.activeCall.mode === 'video'
+                    ? `<div class="absolute top-4 end-4 w-24 h-32 sm:w-28 sm:h-36 rounded-2xl overflow-hidden border-2 border-champagne-400/75 bg-aubergine-900 shadow-lg">
+                        ${
+                          state.activeCall.cameraOn
+                            ? `<img
+                                src="${selfMember.avatar}"
+                                alt="${escapeHtml(t('youPreview'))}"
+                                class="w-full h-full object-cover"
+                              />`
+                            : `<div class="w-full h-full flex items-center justify-center text-[10px] text-champagne-300/70 p-2 text-center">
+                                Camera Off
+                               </div>`
+                        }
+                        <span class="block text-center text-[9px] font-semibold bg-aubergine-950/85 text-champagne-200 py-0.5">
+                          ${escapeHtml(t('youPreview'))}
+                        </span>
+                      </div>`
+                    : ''
+                }
+              </div>
+
+              <!-- Reference Bottom Call Controls -->
+              <div class="p-4 bg-aubergine-950/95 border-t border-champagne-400/20 flex items-center justify-center gap-2.5 flex-wrap">
+                <button
+                  type="button"
+                  data-action="toggle-mute"
+                  class="px-3 py-2.5 rounded-full text-xs font-bold border transition ${
+                    state.activeCall.muted
+                      ? 'bg-rose-600/85 border-rose-400 text-white'
+                      : 'bg-aubergine-800 border-champagne-400/30 text-champagne-200'
+                  }"
+                >
+                  ${state.activeCall.muted ? '🔇' : '🎙️'} ${escapeHtml(t('muteBtn'))}
+                </button>
+
+                ${
+                  state.activeCall.mode === 'video'
+                    ? `<button
+                        type="button"
+                        data-action="toggle-cam"
+                        class="px-3 py-2.5 rounded-full text-xs font-bold border transition ${
+                          !state.activeCall.cameraOn
+                            ? 'bg-rose-600/85 border-rose-400 text-white'
+                            : 'bg-aubergine-800 border-champagne-400/30 text-champagne-200'
+                        }"
+                      >
+                        📷 ${escapeHtml(t('camBtn'))}
+                      </button>
+                      <button
+                        type="button"
+                        data-action="toggle-screen"
+                        class="px-3 py-2.5 rounded-full text-xs font-bold border transition ${
+                          state.activeCall.screenSharing
+                            ? 'gold-gradient-btn border-champagne-300'
+                            : 'bg-aubergine-800 border-champagne-400/30 text-champagne-200'
+                        }"
+                      >
+                        🖥️ ${escapeHtml(t('screenBtn'))}
+                      </button>`
+                    : ''
+                }
+
+                <button
+                  type="button"
+                  data-action="end-call"
+                  class="px-4 py-2.5 rounded-full text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-md transition"
+                >
+                  ✕ ${escapeHtml(t('endCallBtn'))}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function render() {
+        const langMeta = LANGUAGES.find((l) => l.code === state.lang) || LANGUAGES[0];
+        document.documentElement.lang = langMeta.code;
+        document.documentElement.dir = langMeta.dir;
+
+        const filteredMembers = getFilteredMembers();
+        const spotlightMember =
+          state.members.find((m) => m.id === state.selectedMemberId) ||
+          filteredMembers[0] ||
+          state.members[0];
+
+        let mainContentHtml = '';
+        if (state.activeScreen === 'chats') {
+          mainContentHtml = renderChatsScreen();
+        } else if (state.activeScreen === 'watch') {
+          mainContentHtml = renderWatchScreen();
+        } else if (state.activeScreen === 'dart') {
+          mainContentHtml = renderDartCodeScreen();
+        } else {
+          mainContentHtml = `
+            ${renderHeroAndGoalsBanner(spotlightMember)}
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+              <div class="lg:col-span-8">
+                ${renderCompactMemberGrid(filteredMembers)}
+              </div>
+              <div class="lg:col-span-4">
+                ${renderRightSidebar(spotlightMember)}
+              </div>
+            </div>
+          `;
+        }
+
+        const root = document.getElementById('app');
+        root.innerHTML = `
+          ${renderTopHeader()}
+
+          <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5">
+            ${renderQuickActionBar(spotlightMember)}
+            ${mainContentHtml}
+          </main>
+
+          ${renderProfileModal()}
+          ${renderActiveCallModal()}
+
+          ${
+            state.toastMessage
+              ? `<div class="fixed bottom-6 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+                  <div class="px-4 py-2.5 rounded-full gold-gradient-btn text-xs sm:text-sm shadow-gold">
+                    ${escapeHtml(state.toastMessage)}
+                  </div>
+                 </div>`
+              : ''
+          }
+        `;
+
+        bindEvents();
+      }
+
+      function bindEvents() {
+        const langSelect = document.getElementById('language-select');
+        if (langSelect) {
+          langSelect.addEventListener('change', (e) => {
+            state.lang = e.target.value;
+            render();
+          });
+        }
+
+        const searchInput = document.getElementById('member-search-input');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            render();
+            const updatedInput = document.getElementById('member-search-input');
+            if (updatedInput) {
+              updatedInput.focus();
+              updatedInput.setSelectionRange(updatedInput.value.length, updatedInput.value.length);
+            }
+          });
+        }
+
+        const chatSearchInput = document.getElementById('chat-search-input');
+        if (chatSearchInput) {
+          chatSearchInput.addEventListener('input', (e) => {
+            state.chatSearchQuery = e.target.value;
+            render();
+            const updatedChatSearch = document.getElementById('chat-search-input');
+            if (updatedChatSearch) {
+              updatedChatSearch.focus();
+              updatedChatSearch.setSelectionRange(
+                updatedChatSearch.value.length,
+                updatedChatSearch.value.length
+              );
+            }
+          });
+        }
+
+        const chatDraftInput = document.getElementById('chat-draft-input');
+        if (chatDraftInput) {
+          chatDraftInput.addEventListener('input', (e) => {
+            state.chatDraft = e.target.value;
+          });
+        }
+
+        const chatSendForm = document.getElementById('chat-send-form');
+        if (chatSendForm) {
+          chatSendForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = state.chatDraft.trim();
+            if (!text) return;
+            state.members = state.members.map((m) => {
+              if (m.id !== state.chatMemberId) return m;
+              const nextMessages = [...(m.messages || []), { sender: 'me', text, time: 'Just now' }];
+              return { ...m, messages: nextMessages, lastMsg: text, timeLabel: 'Just now' };
+            });
+            state.chatDraft = '';
+            render();
+          });
+        }
+
+        document.querySelectorAll('input[type="file"][data-upload-member-id]').forEach((input) => {
+          input.addEventListener('change', (e) => {
+            const memberId = e.target.getAttribute('data-upload-member-id');
+            const file = e.target.files && e.target.files[0];
+            if (memberId && file) {
+              handlePhotoUpload(memberId, file);
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-action]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const action = el.getAttribute('data-action');
+            const memberId = el.getAttribute('data-member-id');
+
+            switch (action) {
+              case 'switch-screen':
+                state.activeScreen = el.getAttribute('data-screen') || 'home';
+                render();
+                break;
+              case 'open-chat-thread':
+                if (memberId) {
+                  state.chatMemberId = memberId;
+                  state.activeScreen = 'chats';
+                  render();
+                }
+                break;
+              case 'set-filter':
+                state.genderFilter = el.getAttribute('data-filter') || 'all';
+                state.activeScreen = 'home';
+                render();
+                break;
+              case 'set-cols':
+                state.gridCols = Number(el.getAttribute('data-cols')) === 5 ? 5 : 4;
+                render();
+                break;
+              case 'select-spotlight':
+                if (memberId) {
+                  state.selectedMemberId = memberId;
+                  render();
+                }
+                break;
+              case 'open-profile':
+                if (memberId) {
+                  state.profileModalMemberId = memberId;
+                  render();
+                }
+                break;
+              case 'close-profile':
+              case 'close-profile-backdrop':
+                state.profileModalMemberId = null;
+                render();
+                break;
+              case 'start-call': {
+                const mode = el.getAttribute('data-mode') === 'voice' ? 'voice' : 'video';
+                state.profileModalMemberId = null;
+                openCall(memberId, mode);
+                break;
+              }
+              case 'toggle-mute':
+                if (state.activeCall) {
+                  state.activeCall.muted = !state.activeCall.muted;
+                  render();
+                }
+                break;
+              case 'toggle-cam':
+                if (state.activeCall) {
+                  state.activeCall.cameraOn = !state.activeCall.cameraOn;
+                  render();
+                }
+                break;
+              case 'toggle-screen':
+                if (state.activeCall) {
+                  state.activeCall.screenSharing = !state.activeCall.screenSharing;
+                  render();
+                }
+                break;
+              case 'end-call':
+                closeCall();
+                break;
+              case 'send-gift': {
+                const target = state.members.find((m) => m.id === memberId);
+                showToast(`${t('giftSentToast')} ${target ? target.name : 'Member'} ✨`);
+                break;
+              }
+              case 'set-photo-filter': {
+                const preset = el.getAttribute('data-preset') || 'natural';
+                state.members = state.members.map((m) =>
+                  m.id === memberId ? { ...m, filterPreset: preset } : m
+                );
+                render();
+                break;
+              }
+              case 'reset-photos':
+                resetAllPhotos();
+                break;
+              case 'copy-flutter': {
+                const code = getFullFlutterReplacementCode();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(code).then(
+                    () => showToast('Full luxury_dating_shell.dart code copied'),
+                    () => showToast('Select code block to copy Dart implementation')
+                  );
+                } else {
+                  showToast('Select code block to copy Dart implementation');
+                }
+                break;
+              }
+              default:
+                break;
+            }
+          });
+        });
+      }
+
+      try {
+        render();
+      } catch (err) {
+        console.error('Prototype render error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
