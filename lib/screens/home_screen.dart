@@ -599,7 +599,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 1),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [

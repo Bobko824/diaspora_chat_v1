@@ -24,7 +24,8 @@ class HabeshaChatMember {
     required this.interests,
     required this.isMale,
     this.isOnline = true,
-    this.assetPath = 'assets/images/support',
+  this.assetPath = 'assets/images/ethiopian_farm_couple_vertical.jpg',
+    
   });
 
   final String id;
