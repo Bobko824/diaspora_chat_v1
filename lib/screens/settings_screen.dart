@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/app_settings.dart';
-
+import '../widgets/app_end_footer.dart';
 class GabataSettingsScreen extends StatefulWidget {
   const GabataSettingsScreen({
     super.key,
@@ -36,7 +36,54 @@ class _GabataSettingsScreenState extends State<GabataSettingsScreen> {
       ..[key] = value;
     _update(_settings.copyWith(futureFeaturesEnabled: nextMap));
   }
+void _openHelpSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => const Padding(
+        padding: EdgeInsets.all(20),
+        child: Text(
+          'Habesha Gold Help: check Notifications, Privacy, or Gold balance settings.',
+        ),
+      ),
+    );
+  }
 
+  void _openPrivacySheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => const Padding(
+        padding: EdgeInsets.all(20),
+        child: Text(
+          'Privacy & Blocked Users: manage visibility and blocked accounts here.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign Out'),
+        content: const Text(
+          'Sign out of your Habesha Gold session on this device?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      // TODO: Clear persisted session state here.
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -212,9 +259,15 @@ class _GabataSettingsScreenState extends State<GabataSettingsScreen> {
                         ),
                       ],
                     ),
+                  ),
+                AppEndFooter(
+              versionLabel: 'Diaspora · Habesha Gold v1.0',
+              regionLabel: 'Windows Desktop Preview',
+              onHelp: _openHelpSheet,
+              onPrivacy: _openPrivacySheet,
+              onSignOut: _confirmSignOut,
             ),
-  
-        ],
+          ],
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
+import '../widgets/explore_photo_card.dart';
 import '../widgets/media_surface.dart';
 enum AppLanguage {
   amharic('am', 'አማርኛ', false),
@@ -481,10 +482,8 @@ class LuxuryAssets {
   static const String appIcon =
       'assets/icon/86e08bf9-5891-40d5-88c9-99772da8e2af.png';
 
-  static const List<String> memberPortraits = [
-    'assets/images/Screenshot_2026-12-17-00-34-14-36_40deb401b9ffe8e1df2f1cc5ba480b12.jpg',
-    'assets/images/Screenshot_2026-12-17-00-34-14-36_40deb401b9ffe8e1df2f1cc5ba480b12.jpg',
-    'assets/images/Screenshot_2026-12-17-00-34-14-36_40deb401b9ffe8e1df2f1cc5ba480b12.jpg',
+ static const List<String> memberPortraits = [
+  'assets/images/ethiopian_farm_couple_vertical.jpg',
   ];
 
   static String portraitForIndex(int index) {
@@ -1555,19 +1554,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
               onTap: () => _openMemberProfile(heroMember),
               child: _memberPortrait(heroMember, size: 42),
             ),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Jenny W20',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+           Spacer(),
             _buildLanguageMenu(),
             const SizedBox(width: 6),
             _topRoundIconButton(
@@ -1633,25 +1620,41 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
                 ),
               ),
               child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Center(child: _memberPortrait(heroMember, size: 74)),
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 14,
-                    child: Text(
-                      _t('long_term'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+  fit: StackFit.expand,
+  children: [
+    Image.asset(
+      'assets/images/ethiopian_farm_couple_vertical.jpg',
+      fit: BoxFit.cover,
+      alignment: Alignment.center,
+    ),
+    DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withValues(alpha: 0.15),
+            Colors.black.withValues(alpha: 0.72),
+          ],
+        ),
+      ),
+    ),
+    Positioned(
+      left: 16,
+      right: 16,
+      bottom: 14,
+      child: Text(
+        _t('long_term'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+  ],
+),
             ),
           ),
         ),
@@ -1681,94 +1684,118 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
           ],
         ),
         const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        SizedBox(
+  height: 196,
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: ExplorePhotoCard(
+          data: ExploreCardData(
+            title: _t('serious_daters'),
+            countLabel: '5k',
+            assetPath: 'assets/images/ethiopian_farm_couple_vertical.jpg',
+            routeName: '/explore/serious',
+          ),
+          onTap: () => _openMemberProfile(seriousMember),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(
           children: [
             Expanded(
-              child: _exploreGoalCard(
-                title: _t('serious_daters'),
-                countLabel: '5k',
-                height: 196,
-                colors: const [Color(0xFF8C5820), Color(0xFF2A0924)],
-                onTap: () => _openMemberProfile(seriousMember),
+              child: ExplorePhotoCard(
+                data: ExploreCardData(
+                  title: _t('free_tonight'),
+                  countLabel: '15k',
+                  assetPath: 'assets/images/ethiopian_farm_couple_vertical.jpg',
+                  routeName: '/explore/tonight',
+                ),
+                onTap: () => _openMemberProfile(tonightMember),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                children: [
-                  _exploreGoalCard(
-                    title: _t('free_tonight'),
-                    countLabel: '15k',
-                    height: 93,
-                    colors: const [Color(0xFF6A3F14), Color(0xFF1B0618)],
-                    onTap: () => _openMemberProfile(tonightMember),
-                  ),
-                  const SizedBox(height: 10),
-                  _exploreGoalCard(
-                    title: _t('new_friend'),
-                    countLabel: '8k',
-                    height: 93,
-                    colors: const [Color(0xFF7A4918), Color(0xFF1D0719)],
-                    onTap: () => _openMemberProfile(friendMember),
-                  ),
-                ],
-              ),
+            const SizedBox(height: 10),
+           Expanded(
+  child: ExplorePhotoCard(
+    data: ExploreCardData(
+      title: _t('new_friend'),
+      countLabel: '8k',
+      assetPath: 'assets/images/ethiopian_farm_couple_vertical.jpg',
+      routeName: '/explore/friends',
+    ),
+    onTap: () => _openMemberProfile(friendMember),
+  ),
             ),
           ],
         ),
+      ),
+    ],
+  ),
+),
         const SizedBox(height: 16),
         _buildCompactMembersGrid(),
       ],
     );
   }
 
-  Widget _buildLikesScreen() {
-    final liked = kInitialMembers.take(8).toList();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
-      children: [
-        _buildDiasporaBanner(),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+ Widget _buildLikesScreen() {
+  final liked = kInitialMembers.take(8).toList();
+  return ListView(
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+    children: [
+      _buildDiasporaBanner(),
+      const SizedBox(height: 12),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            _t('likes'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          _buildLanguageMenu(),
+        ],
+      ),
+      const SizedBox(height: 12),
+      _buildCompactMembersGrid(),
+      const SizedBox(height: 14),
+      ...liked.map(
+        (m) => ListTile(
+          contentPadding: const EdgeInsets.symmetric(vertical: 2),
+          onTap: () => _openMemberProfile(m),
+          leading: _memberPortrait(m, size: 42),
+    title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _t('likes'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            _buildLanguageMenu(),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _buildCompactMembersGrid(),
-        const SizedBox(height: 14),
-        ...liked.map(
-          (m) => ListTile(
-            contentPadding: const EdgeInsets.symmetric(vertical: 2),
-            onTap: () => _openMemberProfile(m),
-            leading: _memberPortrait(m, size: 42),
-            title: Text(
               '${m.name}, ${m.age}',
               style: const TextStyle(color: Colors.white, fontSize: 13.5),
             ),
-            subtitle: Text(
+            Text(
               m.location,
-              style: const TextStyle(color: Colors.white54, fontSize: 11.5),
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.72),
+                fontSize: 12,
+              ),
             ),
-            trailing: IconButton(
-              onPressed: () => _startCall(m, video: true),
-              icon: const Icon(Icons.videocam_rounded, color: kAccentPink),
-            ),
-          ),
+          ],
         ),
-      ],
-    );
-  }
+        
+        trailing: IconButton(
+          onPressed: () => _startCall(m, video: true),
+          icon: const Icon(Icons.videocam_rounded, color: kAccentPink),
+        ),
+      ),
+    ),
+  ],
+);
+ }
+ 
 
   Widget _buildProfileScreen() {
     final me = kInitialMembers.first;
@@ -1844,6 +1871,34 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
         _buildBunaAccentStrip(me),
         const SizedBox(height: 12),
         _buildHomeQuickActionRow(me),
+        const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _exploreGoalCard(
+                  title: 'Serious Dating',
+                  countLabel: 'Diaspora Matches',
+                  height: 92,
+                  colors: const [Color(0xFF2B231D), Color(0xFF5A3E24)],
+                  onTap: () {
+                    // TODO: Filter or navigate to serious-intent matches.
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _exploreGoalCard(
+                  title: 'Community Circles',
+                  countLabel: 'Local & Global',
+                  height: 92,
+                  colors: const [Color(0xFF1F2A24), Color(0xFF355645)],
+                  onTap: () {
+                    // TODO: Filter or navigate to community/friend circles.
+                  },
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }
