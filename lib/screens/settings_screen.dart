@@ -1,294 +1,483 @@
 import 'package:flutter/material.dart';
-import '../models/app_settings.dart';
-import '../widgets/app_end_footer.dart';
-class GabataSettingsScreen extends StatefulWidget {
-  const GabataSettingsScreen({
-    super.key,
-    required this.initialSettings,
-    this.onSettingsChanged,
-  });
 
-  final GabataSettings initialSettings;
-  final ValueChanged<GabataSettings>? onSettingsChanged;
+import '../models/settings_state.dart';
+import '../services/offline_sync_queue.dart';
+import '../services/settings_store.dart';
+import '../widgets/app_end_footer.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
 
   @override
-  State<GabataSettingsScreen> createState() => _GabataSettingsScreenState();
+  State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _GabataSettingsScreenState extends State<GabataSettingsScreen> {
-  late GabataSettings _settings;
+class _SettingsScreenState extends State<SettingsScreen> {
+  static const Color _bg = Color(0xFF190A14);
+  static const Color _cardBg = Color(0xFF261220);
+  static const Color _gold = Color(0xFFD4AF6A);
+  static const Color _muted = Color(0xFFB8A4B0);
 
-  @override
-  void initState() {
-    super.initState();
-    _settings = widget.initialSettings;
-  }
+  bool _isSyncing = false;
 
-  void _update(GabataSettings next) {
-    setState(() {
-      _settings = next;
-    });
-    widget.onSettingsChanged?.call(next);
-  }
-
-  void _toggleFutureFeature(String key, bool value) {
-    final nextMap = Map<String, bool>.from(_settings.futureFeaturesEnabled)
-      ..[key] = value;
-    _update(_settings.copyWith(futureFeaturesEnabled: nextMap));
-  }
-void _openHelpSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (context) => const Padding(
-        padding: EdgeInsets.all(20),
-        child: Text(
-          'Habesha Gold Help: check Notifications, Privacy, or Gold balance settings.',
+  Future<void> _retrySync() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    final flushed = await OfflineSyncQueue.instance.retrySyncNow();
+    if (!mounted) return;
+    setState(() => _isSyncing = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          flushed > 0
+              ? 'Synced $flushed queued item(s).'
+              : 'No queued items to retry.',
         ),
       ),
     );
   }
 
-  void _openPrivacySheet() {
-    showModalBottomSheet<void>(
+  Future<void> _editProfileDialog(SettingsState s) async {
+    final nameCtrl = TextEditingController(text: s.displayName);
+    final locCtrl = TextEditingController(text: s.cityOrCountry);
+    final phoneCtrl = TextEditingController(text: s.linkedPhone);
+    final emailCtrl = TextEditingController(text: s.linkedEmail);
+    var intent = s.relationshipIntent;
+    var verified = s.isPhotoOrIdVerified;
+
+    final saved = await showDialog<bool>(
       context: context,
-      builder: (context) => const Padding(
-        padding: EdgeInsets.all(20),
-        child: Text(
-          'Privacy & Blocked Users: manage visibility and blocked accounts here.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          backgroundColor: _cardBg,
+          title: const Text('Account & Profile', style: TextStyle(color: Colors.white)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(labelText: 'Display name'),
+                ),
+                TextField(
+                  controller: locCtrl,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(labelText: 'City or country'),
+                ),
+                TextField(
+                  controller: phoneCtrl,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(labelText: 'Linked phone'),
+                ),
+                TextField(
+                  controller: emailCtrl,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(labelText: 'Linked email'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: intent,
+                  dropdownColor: _cardBg,
+                  items: const ['Dating', 'Friends', 'Community']
+                      .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                      .toList(),
+                  onChanged: (v) => setLocal(() => intent = v ?? intent),
+                  decoration: const InputDecoration(labelText: 'Intent'),
+                ),
+                SwitchListTile(
+                  value: verified,
+                  onChanged: (v) => setLocal(() => verified = v),
+                  title: const Text('Photo / ID verified', style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          ],
         ),
       ),
     );
+
+    if (saved == true) {
+      SettingsStore.instance.update((cur) => cur.copyWith(
+            displayName: nameCtrl.text.trim().isEmpty ? cur.displayName : nameCtrl.text.trim(),
+            cityOrCountry: locCtrl.text.trim().isEmpty ? cur.cityOrCountry : locCtrl.text.trim(),
+            linkedPhone: phoneCtrl.text.trim(),
+            linkedEmail: emailCtrl.text.trim(),
+            relationshipIntent: intent,
+            isPhotoOrIdVerified: verified,
+          ));
+    }
   }
 
-  Future<void> _confirmSignOut() async {
-    final confirmed = await showDialog<bool>(
+  Future<void> _confirmActionDialog({
+    required String title,
+    required String body,
+    required String confirmLabel,
+    required VoidCallback onConfirm,
+  }) async {
+    final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text(
-          'Sign out of your Habesha Gold session on this device?',
-        ),
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _cardBg,
+        title: Text(title, style: const TextStyle(color: Colors.white)),
+        content: Text(body, style: const TextStyle(color: _muted)),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sign Out'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(confirmLabel)),
         ],
       ),
     );
-    if (confirmed == true && mounted) {
-      // TODO: Clear persisted session state here.
-    }
+    if (ok == true) onConfirm();
   }
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final futureMap = _settings.futureFeaturesEnabled;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Gabata Settings'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        children: [
-          _SectionHeader(title: 'Diaspora Community', theme: theme),
-          ListTile(
-            leading: const Icon(Icons.public),
-            title: const Text('Region Focus'),
-            subtitle: Text(_settings.regionFocus.label),
-            trailing: DropdownButton<DiasporaRegion>(
-              value: _settings.regionFocus,
-              underline: const SizedBox.shrink(),
-              onChanged: (region) {
-                if (region != null) {
-                  _update(_settings.copyWith(regionFocus: region));
-                }
-              },
-              items: DiasporaRegion.values
-                  .map(
-                    (region) => DropdownMenuItem<DiasporaRegion>(
-                      value: region,
-                      child: Text(region.label),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.diversity_3),
-            title: const Text('Women-Only Circle Focus'),
-            subtitle: const Text(
-              'Prioritize women community circles and safety guidelines',
-            ),
-            value: _settings.womenCircleOnly,
-            onChanged: (value) {
-              _update(_settings.copyWith(womenCircleOnly: value));
-            },
-          ),
-          const Divider(),
-          _SectionHeader(title: 'Chat & Privacy', theme: theme),
-          SwitchListTile(
-            secondary: const Icon(Icons.done_all),
-            title: const Text('Show Read Receipts'),
-            subtitle: const Text('Display Sent and Read check indicators'),
-            value: _settings.showReadReceipts,
-            onChanged: (value) {
-              _update(_settings.copyWith(showReadReceipts: value));
-            },
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.keyboard),
-            title: const Text('Show Typing Indicator'),
-            subtitle: const Text('Display live typing status in conversations'),
-            value: _settings.showTypingIndicator,
-            onChanged: (value) {
-              _update(_settings.copyWith(showTypingIndicator: value));
-            },
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.view_agenda_outlined),
-            title: const Text('Compact Message Bubbles'),
-            subtitle: const Text('Tighter vertical spacing for dense threads'),
-            value: _settings.compactBubbles,
-            onChanged: (value) {
-              _update(_settings.copyWith(compactBubbles: value));
-            },
-          ),
-          SwitchListTile(
-              secondary: const Icon(Icons.visibility_off_outlined),
-              title: const Text('Hide Online Status'),
-              subtitle: const Text('Keep your presence hidden on slower connections'),
-              value: _settings.hideOnlineStatus,
-              onChanged: (value) {
-                _update(_settings.copyWith(hideOnlineStatus: value));
-              },
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.shield_outlined),
-              title: const Text('Strict In-App Chat Only'),
-              subtitle: const Text(
-                'Block phone number sharing and outside chat requests',
-              ),
-              value: _settings.strictInAppChatOnly,
-              onChanged: (value) {
-                _update(_settings.copyWith(strictInAppChatOnly: value));
-              },
-            ),
-          const Divider(),
-          _SectionHeader(title: 'Upcoming & Future Capabilities', theme: theme),
-          SwitchListTile(
-            secondary: const Icon(Icons.mic_none),
-            title: const Text('Voice Notes'),
-            subtitle: const Text('Future audio message recording and playback'),
-            value: futureMap['voice_notes'] ?? false,
-            onChanged: (value) => _toggleFutureFeature('voice_notes', value),
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.forum_outlined),
-            title: const Text('Circles & Channels'),
-            subtitle: const Text('Future broadcast channels and topic rooms'),
-            value: futureMap['circles_channels'] ?? false,
-            onChanged: (value) => _toggleFutureFeature('circles_channels', value),
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.cloud_sync_outlined),
-            title: const Text('Cloud Backup & Restore'),
-            subtitle: const Text('Future cross-device sync and history import'),
-            value: futureMap['cloud_backup_sync'] ?? false,
-            onChanged: (value) => _toggleFutureFeature('cloud_backup_sync', value),
-          ),
-          SwitchListTile(
-              secondary: const Icon(Icons.shield_outlined),
-              title: const Text('Community Moderation Tools'),
-              subtitle: const Text(
-                'Safety guards and circle reporting controls',
-              ),
-              value: futureMap['community_moderation'] ?? true,
-              onChanged: (value) =>
-                  _toggleFutureFeature('community_moderation', value),
-            ),
-            const Divider(),
-            _SectionHeader(title: 'Linked Devices', theme: theme),
-            ListTile(
-              leading: const Icon(Icons.qr_code_2),
-              title: const Text('Link a Device (QR)'),
-              subtitle: Text(
-                _settings.pendingPairingCode != null
-                    ? 'Pairing code: ${_settings.pendingPairingCode}'
-                    : '${_settings.linkedDeviceCount} linked device(s)',
-              ),
-              trailing: _settings.pendingPairingCode == null
-                  ? TextButton(
-                      onPressed: () {
-                        final code =
-                            'GAB-${DateTime.now().millisecondsSinceEpoch % 1000000}';
-                        _update(
-                          _settings.copyWith(pendingPairingCode: code),
-                        );
-                      },
-                      child: const Text('Generate QR Code'),
-                    )
-                  : Wrap(spacing: 4,
-                      children: [
-                        TextButton(
-                          onPressed: () {
-                            _update(
-                              _settings.copyWith(
-                                linkedDeviceCount:
-                                    _settings.linkedDeviceCount + 1,
-                                clearPendingPairingCode: true,
-                              ),
-                            );
-                          },
-                          child: const Text('Confirm'),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            _update(
-                              _settings.copyWith(
-                                clearPendingPairingCode: true,
-                              ),
-                            );
-                          },
-                          child: const Text('Cancel'),
-                        ),
-                      ],
-                    ),
-                  ),
-                AppEndFooter(
-              versionLabel: 'Diaspora · Habesha Gold v1.0',
-              regionLabel: 'Windows Desktop Preview',
-              onHelp: _openHelpSheet,
-              onPrivacy: _openPrivacySheet,
-              onSignOut: _confirmSignOut,
-            ),
-          ],
+  Widget _sectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: _gold,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+        ),
       ),
     );
   }
-}
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.theme});
-
-  final String title;
-  final ThemeData theme;
+  Widget _card(List<Widget> children) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Column(children: children),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Text(
-        title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-          fontWeight: FontWeight.w600,
-        ),
+    return Container(
+      color: _bg,
+      child: ValueListenableBuilder<SettingsState>(
+        valueListenable: SettingsStore.instance.state,
+        builder: (context, s, _) {
+          final queue = OfflineSyncQueue.instance;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              // Summary Header
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: _cardBg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: _gold.withValues(alpha: 0.35)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.settings, color: _gold, size: 36),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Habesha Gold Settings',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Language: ${s.appLanguage.label} • Balance: ${s.goldBalance} Gold',
+                            style: const TextStyle(color: _muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 1. Account & Profile
+              _sectionHeader('ACCOUNT & PROFILE'),
+              _card([
+                ListTile(
+                  title: Text(
+                    '${s.displayName} • ${s.relationshipIntent}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  subtitle: Text(
+                    '${s.cityOrCountry} • ${s.isPhotoOrIdVerified ? 'Verified' : 'Unverified'}',
+                    style: const TextStyle(color: _muted),
+                  ),
+                  trailing: const Icon(Icons.edit, color: _gold),
+                  onTap: () => _editProfileDialog(s),
+                ),
+                SwitchListTile(
+                  value: s.smsOtpFallbackEnabled,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(smsOtpFallbackEnabled: v)),
+                  title: const Text('SMS / OTP SIM-change fallback', style: TextStyle(color: Colors.white)),
+                  subtitle: const Text('Backup sign-in when changing SIM cards', style: TextStyle(color: _muted)),
+                ),
+                SwitchListTile(
+                  value: s.snoozeDiscovery,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(snoozeDiscovery: v)),
+                  title: const Text('Snooze discovery', style: TextStyle(color: _muted)),
+                  subtitle: const Text('Keep chats active while hidden from decks', style: TextStyle(color: _muted)),
+                ),
+                ListTile(
+                  title: const Text('Delete account', style: TextStyle(color: Colors.redAccent)),
+                  onTap: () => _confirmActionDialog(
+                    title: 'Delete account?',
+                    body: 'This will queue a permanent account deletion request.',
+                    confirmLabel: 'Request delete',
+                    onConfirm: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Account deletion request noted.')),
+                    ),
+                  ),
+                ),
+              ]),
+
+              // 2. Dating & Discovery
+              _sectionHeader('DATING & DISCOVERY'),
+              _card([
+                SwitchListTile(
+                  value: s.discoveryEnabled,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(discoveryEnabled: v)),
+                  title: const Text('Discovery mode', style: TextStyle(color: Colors.white)),
+                  subtitle: const Text('Turn off to stay strictly in chat & favorites', style: TextStyle(color: _muted)),
+                ),
+                ListTile(
+                  title: const Text('Region / diaspora filter', style: TextStyle(color: Colors.white)),
+                  subtitle: Text(s.regionFilter, style: const TextStyle(color: _muted)),
+                  trailing: DropdownButton<String>(
+                    value: s.regionFilter,
+                    dropdownColor: _cardBg,
+                    items: const ['All', 'Ethiopia', 'Canada', 'US', 'EU']
+                        .map((r) => DropdownMenuItem(value: r, child: Text(r, style: const TextStyle(color: Colors.white))))
+                        .toList(),
+                    onChanged: (v) => SettingsStore.instance
+                        .update((c) => c.copyWith(regionFilter: v ?? c.regionFilter)),
+                  ),
+                ),
+                ListTile(
+                  title: const Text('Who can message me', style: TextStyle(color: Colors.white)),
+                  subtitle: Text(s.whoCanMessage.name, style: const TextStyle(color: _muted)),
+                  trailing: DropdownButton<MessagePermission>(
+                    value: s.whoCanMessage,
+                    dropdownColor: _cardBg,
+                    items: MessagePermission.values
+                        .map((m) => DropdownMenuItem(value: m, child: Text(m.name, style: const TextStyle(color: Colors.white))))
+                        .toList(),
+                    onChanged: (v) => SettingsStore.instance
+                        .update((c) => c.copyWith(whoCanMessage: v ?? c.whoCanMessage)),
+                  ),
+                ),
+              ]),
+
+              // 3. Chat, Calls & Media
+              _sectionHeader('CHAT, CALLS & MEDIA'),
+              _card([
+                SwitchListTile(
+                  value: s.readReceipts,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(readReceipts: v)),
+                  title: const Text('Read receipts', style: TextStyle(color: Colors.white)),
+                ),
+                SwitchListTile(
+                  value: s.typingIndicators,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(typingIndicators: v)),
+                  title: const Text('Typing indicators', style: TextStyle(color: Colors.white)),
+                ),
+                SwitchListTile(
+                  value: s.audioOnlyCallsFirst,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(audioOnlyCallsFirst: v)),
+                  title: const Text('Audio-only calls on weak signal', style: TextStyle(color: Colors.white)),
+                ),
+                ListTile(
+                  title: const Text('Voice note codec', style: TextStyle(color: Colors.white)),
+                  subtitle: Text(s.voiceNoteCodec.name, style: const TextStyle(color: _muted)),
+                  trailing: DropdownButton<VoiceNoteCodec>(
+                    value: s.voiceNoteCodec,
+                    dropdownColor: _cardBg,
+                    items: VoiceNoteCodec.values
+                        .map((c) => DropdownMenuItem(value: c, child: Text(c.name, style: const TextStyle(color: Colors.white))))
+                        .toList(),
+                    onChanged: (v) => SettingsStore.instance
+                        .update((c) => c.copyWith(voiceNoteCodec: v ?? c.voiceNoteCodec)),
+                  ),
+                ),
+                ListTile(
+                  title: Text('Media cache (${s.localCacheMb.toStringAsFixed(1)} MB)'),
+                  subtitle: const Text('Clear media while keeping text chats', style: TextStyle(color: _muted)),
+                  trailing: TextButton(
+                    onPressed: () {
+                      SettingsStore.instance.clearMediaCache();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Media cache cleared.')),
+                      );
+                    },
+                    child: const Text('Clear'),
+                  ),
+                ),
+              ]),
+
+              // 4. Network & Africa Light Mode
+              _sectionHeader('NETWORK & AFRICA LIGHT MODE'),
+              _card([
+                SwitchListTile(
+                  value: s.lightMode2G,
+                  onChanged: SettingsStore.instance.setLightMode2G,
+                  title: const Text('2G / 3G Light Mode', style: TextStyle(color: Colors.white)),
+                  subtitle: const Text('Compress thumbnails & pause deck preloading', style: TextStyle(color: _muted)),
+                ),
+                SwitchListTile(
+                  value: s.dataSaverCap,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(dataSaverCap: v)),
+                  title: const Text('Data saver cap', style: TextStyle(color: Colors.white)),
+                  subtitle: const Text('Require tap for HD photos & videos', style: TextStyle(color: _muted)),
+                ),
+                ListTile(
+                  title: Text('Offline queue: ${queue.pendingCount} pending'),
+                  subtitle: Text(
+                    'Status: ${s.connectionStatus}${s.pingMs != null ? ' (${s.pingMs} ms)' : ''}',
+                    style: const TextStyle(color: _muted),
+                  ),
+                  trailing: FilledButton(
+                    onPressed: _isSyncing ? null : _retrySync,
+                    child: Text(_isSyncing ? 'Syncing...' : 'Retry Sync Now'),
+                  ),
+                ),
+                ListTile(
+                  title: const Text('Server region', style: TextStyle(color: Colors.white)),
+                  trailing: DropdownButton<ServerRegion>(
+                    value: s.serverRegion,
+                    dropdownColor: _cardBg,
+                    items: ServerRegion.values
+                        .map((r) => DropdownMenuItem(value: r, child: Text(r.name, style: const TextStyle(color: Colors.white))))
+                        .toList(),
+                    onChanged: (v) => SettingsStore.instance
+                        .update((c) => c.copyWith(serverRegion: v ?? c.serverRegion)),
+                  ),
+                ),
+              ]),
+
+              // 5. Language & Accessibility
+              _sectionHeader('LANGUAGE & ACCESSIBILITY'),
+              _card([
+                ListTile(
+                  title: const Text('App language', style: TextStyle(color: Colors.white)),
+                  trailing: DropdownButton<AppLanguage>(
+                    value: s.appLanguage,
+                    dropdownColor: _cardBg,
+                    items: AppLanguage.values
+                        .map((l) => DropdownMenuItem(value: l, child: Text(l.label, style: const TextStyle(color: Colors.white))))
+                        .toList(),
+                    onChanged: (v) => SettingsStore.instance
+                        .update((c) => c.copyWith(appLanguage: v ?? c.appLanguage)),
+                  ),
+                ),
+                SwitchListTile(
+                  value: s.autoTranslateChats,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(autoTranslateChats: v)),
+                  title: const Text('Auto-translate incoming chats', style: TextStyle(color: Colors.white)),
+                ),
+                SwitchListTile(
+                  value: s.highContrast,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(highContrast: v)),
+                  title: const Text('High contrast text', style: TextStyle(color: Colors.white)),
+                ),
+              ]),
+
+              // 6. Gold, Gifts & Billing
+              _sectionHeader('GOLD, GIFTS & BILLING'),
+              _card([
+                ListTile(
+                  title: Text('Balance: ${s.goldBalance} Gold'),
+                  subtitle: Text('Receipts: ${s.recentReceiptsCount}', style: const TextStyle(color: _muted)),
+                  trailing: OutlinedButton(
+                    onPressed: () => SettingsStore.instance.topUpGold(50),
+                    child: const Text('+50 Gold'),
+                  ),
+                ),
+                SwitchListTile(
+                  value: s.confirmBeforeGoldGifts,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(confirmBeforeGoldGifts: v)),
+                  title: const Text('Confirm before sending gold gifts', style: TextStyle(color: Colors.white)),
+                ),
+              ]),
+
+              // 7. Privacy, Safety & Support
+              _sectionHeader('PRIVACY, SAFETY & SUPPORT'),
+              _card([
+                SwitchListTile(
+                  value: s.hideOnlineStatus,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(hideOnlineStatus: v)),
+                  title: const Text('Hide online status', style: TextStyle(color: Colors.white)),
+                ),
+                SwitchListTile(
+                  value: s.hideLastSeen,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(hideLastSeen: v)),
+                  title: const Text('Hide last seen', style: TextStyle(color: Colors.white)),
+                ),
+                SwitchListTile(
+                  value: s.hideCityLocation,
+                  onChanged: (v) => SettingsStore.instance
+                      .update((c) => c.copyWith(hideCityLocation: v)),
+                  title: const Text('Hide city-level location', style: TextStyle(color: Colors.white)),
+                ),
+                ListTile(
+                  title: Text('Blocked: ${s.blockedUsersCount} • Muted: ${s.mutedUsersCount}'),
+                  subtitle: const Text('Safety tips: keep payments inside verified Gold receipts', style: TextStyle(color: _muted)),
+                ),
+              ]),
+
+              const SizedBox(height: 24),
+              AppEndFooter(
+                onHelp: () => _confirmActionDialog(
+                  title: 'Help & Support',
+                  body: 'Need low-bandwidth or SIM-change help? Enable 2G/3G Light Mode and SMS/OTP fallback.',
+                  confirmLabel: 'OK',
+                  onConfirm: () {},
+                ),
+                onPrivacy: () => _confirmActionDialog(
+                  title: 'Privacy & Safety',
+                  body: 'Control visibility of online status, last seen, and city location in Privacy settings above.',
+                  confirmLabel: 'OK',
+                  onConfirm: () {},
+                ),
+                onSignOut: () => _confirmActionDialog(
+                  title: 'Sign out?',
+                  body: 'Pending offline queue items remain saved locally until your next session.',
+                  confirmLabel: 'Sign Out',
+                  onConfirm: () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Signed out locally.')),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/app_end_footer.dart';
 import 'chat_screen.dart';
-
+import 'settings_screen.dart';
 enum _DiscoveryFilter { all, ethiopia, canada, usa, live }
 
 class HabeshaHomeScreen extends StatefulWidget {
@@ -789,41 +789,8 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
     );
   }
 
- Widget _buildSettingsPlaceholder() {
-  return ListView(
-    padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
-    children: [
-      const SizedBox(height: 24),
-      Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.settings, color: _champagneGold, size: 42),
-            const SizedBox(height: 12),
-            const Text(
-             'Habesha Gold Settings',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Language: ${_language.label} • Balance: $_goldBalance Gold',
-            style: TextStyle(color: _textMuted),
-          ),
-        ],
-      ),
-    ),
-    const SizedBox(height: 32),
-   AppEndFooter(
-  onHelp: () {},
-  onPrivacy: () {},
-  onSignOut: () {},
-),
-  ],
-);
+Widget _buildSettingsPlaceholder() {
+  return const SettingsScreen();
 }
 }
 
