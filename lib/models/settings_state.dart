@@ -1,8 +1,21 @@
 ﻿import 'package:flutter/foundation.dart';
+import 'app_language.dart';
+
+export 'app_language.dart';
+
+enum ServerRegion {
+  auto('Auto'),
+  euCentral('EU Central'),
+  usEast('US East'),
+  meSouth('ME South');
+
+  final String label;
+  const ServerRegion(this.label);
+}
 
 @immutable
 class SettingsState {
-  final String appLanguage;
+  final AppLanguage appLanguage;
   final int goldBalance;
   final String displayName;
   final String relationshipIntent;
@@ -15,9 +28,14 @@ class SettingsState {
   final int blockedUsersCount;
   final int mutedUsersCount;
   final bool lowBandwidthMode;
+  final int pingMs;
+  final ServerRegion serverRegion;
+  final bool autoTranslateChats;
+  final bool highContrast;
+  final int recentReceiptsCount;
 
   const SettingsState({
-    this.appLanguage = 'English',
+    this.appLanguage = AppLanguage.english,
     this.goldBalance = 0,
     this.displayName = 'Member',
     this.relationshipIntent = 'Dating',
@@ -30,10 +48,15 @@ class SettingsState {
     this.blockedUsersCount = 0,
     this.mutedUsersCount = 0,
     this.lowBandwidthMode = false,
+    this.pingMs = 45,
+    this.serverRegion = ServerRegion.auto,
+    this.autoTranslateChats = false,
+    this.highContrast = false,
+    this.recentReceiptsCount = 0,
   });
 
   SettingsState copyWith({
-    String? appLanguage,
+    AppLanguage? appLanguage,
     int? goldBalance,
     String? displayName,
     String? relationshipIntent,
@@ -46,6 +69,11 @@ class SettingsState {
     int? blockedUsersCount,
     int? mutedUsersCount,
     bool? lowBandwidthMode,
+    int? pingMs,
+    ServerRegion? serverRegion,
+    bool? autoTranslateChats,
+    bool? highContrast,
+    int? recentReceiptsCount,
   }) {
     return SettingsState(
       appLanguage: appLanguage ?? this.appLanguage,
@@ -61,6 +89,11 @@ class SettingsState {
       blockedUsersCount: blockedUsersCount ?? this.blockedUsersCount,
       mutedUsersCount: mutedUsersCount ?? this.mutedUsersCount,
       lowBandwidthMode: lowBandwidthMode ?? this.lowBandwidthMode,
+      pingMs: pingMs ?? this.pingMs,
+      serverRegion: serverRegion ?? this.serverRegion,
+      autoTranslateChats: autoTranslateChats ?? this.autoTranslateChats,
+      highContrast: highContrast ?? this.highContrast,
+      recentReceiptsCount: recentReceiptsCount ?? this.recentReceiptsCount,
     );
   }
 }
