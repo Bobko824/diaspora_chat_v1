@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../widgets/app_end_footer.dart';
 import 'chat_screen.dart';
 import 'settings_screen.dart';
 enum _DiscoveryFilter { all, ethiopia, canada, usa, live }

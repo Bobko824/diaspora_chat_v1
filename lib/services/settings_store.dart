@@ -16,4 +16,11 @@ class SettingsStore {
       (current) => current.copyWith(goldBalance: current.goldBalance + amount),
     );
   }
+  void clearMediaCache() {
+  update((current) => current.copyWith(localCacheMb: 0));
+}
+
+void setLightMode2G(bool enabled) {
+  update((current) => current.copyWith(lightMode2G: enabled));
+}
 }

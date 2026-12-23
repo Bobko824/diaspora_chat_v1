@@ -100,7 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
-
+  
     if (saved == true) {
       SettingsStore.instance.update((cur) => cur.copyWith(
             displayName: nameCtrl.text.trim().isEmpty ? cur.displayName : nameCtrl.text.trim(),
@@ -345,18 +345,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: const Text('2G / 3G Light Mode', style: TextStyle(color: Colors.white)),
                   subtitle: const Text('Compress thumbnails & pause deck preloading', style: TextStyle(color: _muted)),
                 ),
-                SwitchListTile(
-                  value: s.dataSaverCap,
-                  onChanged: (v) => SettingsStore.instance
-                      .update((c) => c.copyWith(dataSaverCap: v)),
-                  title: const Text('Data saver cap', style: TextStyle(color: Colors.white)),
-                  subtitle: const Text('Require tap for HD photos & videos', style: TextStyle(color: _muted)),
-                ),
+           SwitchListTile(
+  value: s.dataSaverCap > 0,
+  onChanged: (v) => SettingsStore.instance
+      .update((c) => c.copyWith(dataSaverCap: v ? 1 : 0)),
+  title: const Text('Data saver cap', style: TextStyle(color: Colors.white)),
+  subtitle: const Text('Require tap for HD photos & videos', style: TextStyle(color: _muted)),
+),
                 ListTile(
                   title: Text('Offline queue: ${queue.pendingCount} pending'),
-                  subtitle: Text(
-                    'Status: ${s.connectionStatus}${s.pingMs != null ? ' (${s.pingMs} ms)' : ''}',
-                    style: const TextStyle(color: _muted),
+                subtitle: Text(
+  'Status: ${s.connectionStatus} (${s.pingMs} ms)',
+  style: const TextStyle(color: _muted),
                   ),
                   trailing: FilledButton(
                     onPressed: _isSyncing ? null : _retrySync,
