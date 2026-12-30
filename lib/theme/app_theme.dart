@@ -30,11 +30,17 @@ class HabeshaConnectTheme {
     );
 
     return base.copyWith(
-      appBarTheme: const AppBarTheme(
+        appBarTheme: const AppBarTheme(        
         backgroundColor: warmIvory,
         foregroundColor: deepCharcoal,
         elevation: 0,
         scrolledUnderElevation: 0.5,
+      ),
+      listTileTheme: ListTileThemeData(
+        tileColor: Colors.transparent,
+        selectedTileColor: Colors.transparent,
+        iconColor: mutedInk,
+        textColor: deepCharcoal, 
       ),
       cardTheme: CardThemeData(
         color: cardSurface,

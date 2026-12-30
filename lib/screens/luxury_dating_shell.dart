@@ -3,18 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import '../widgets/explore_photo_card.dart';
 import '../widgets/media_surface.dart';
-enum AppLanguage {
-  amharic('am', 'አማርኛ', false),
-  oromo('om', 'Afaan Oromoo', false),
-  english('en', 'English', false),
-  somali('so', 'Soomaali', false),
-  arabic('ar', 'العربية', true);
-
-  const AppLanguage(this.code, this.label, this.isRtl);
-  final String code;
-  final String label;
-  final bool isRtl;
-}
+import '../services/settings_store.dart';
+import '../models/app_language.dart';
 
 enum DatingIntent {
   longTerm('Long-term partner', 'long_term_option', Icons.favorite_rounded),
@@ -1062,11 +1052,11 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
                       ),
                       child: Row(
                         children: [
-                          Icon(g.$2, color: kGoldChampagne, size: 20),
+                          Icon(Icons.card_giftcard, color: kGoldChampagne, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              g.$1,
+                             g.$1,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
@@ -1177,21 +1167,26 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
     );
   }
 
-  Widget _buildLanguageMenu() {
-    return PopupMenuButton<AppLanguage>(
-      initialValue: _language,
-      color: kCardPlum,
-      onSelected: (lang) => setState(() => _language = lang),
-      itemBuilder: (_) => AppLanguage.values
-          .map(
-            (lang) => PopupMenuItem<AppLanguage>(
-              value: lang,
-              child: Text(
-                lang.label,
-                style: const TextStyle(color: Colors.white),
-              ),
+ Widget _buildLanguageMenu() {
+  return PopupMenuButton<AppLanguage>(
+    initialValue: _language,
+    color: kCardPlum,
+    onSelected: (lang) {
+      setState(() => _language = lang);
+      SettingsStore.instance.update(
+        (c) => c.copyWith(appLanguage: lang),
+      );
+    },
+    itemBuilder: (_) => AppLanguage.values
+        .map(
+          (lang) => PopupMenuItem<AppLanguage>(
+            value: lang,
+            child: Text(
+              lang.label,
+              style: const TextStyle(color: Colors.white),
             ),
-          )
+          ),
+        )
           .toList(),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -1272,6 +1267,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
                 ],
               ),
             ),
+  
             _buildLanguageMenu(),
             const SizedBox(width: 6),
             _topRoundIconButton(
@@ -1420,6 +1416,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
                             ],
                           ),
                         ),
+  
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -1469,6 +1466,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
                           ),
                         ],
                       ),
+  
                       const SizedBox(height: 4),
                       GestureDetector(
                         onTap: () => _openMemberProfile(current),
@@ -2809,67 +2807,61 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
           break;
       }
     }
-    return Container(
-      color: kBgOuter,
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 430),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: kBgDeep,
-            border: Border.symmetric(
-              vertical: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-            ),
-          ),
-
-          child: Scaffold(
-            backgroundColor: kBgDeep,
-            body: Stack(
-              children: [
-                SafeArea(child: currentBody),
-                if (activeCall != null) _buildActiveCallOverlay(activeCall),
-              ],
-            ),
-            bottomNavigationBar: activeCall != null
-                ? null
-                : BottomNavigationBar(
-                    backgroundColor: kBgOuter,
-                    type: BottomNavigationBarType.fixed,
-                    selectedItemColor: kGoldChampagne,
-                    unselectedItemColor: Colors.white54,
-                    currentIndex: _navIndex.clamp(0, 4),
-                    onTap: (index) => setState(() => _navIndex = index),
-                    items: [
-                      const BottomNavigationBarItem(
-                        icon: Icon(Icons.home_outlined),
-                        activeIcon: Icon(Icons.home_rounded),
-                        label: 'Home',
-                      ),
-                      const BottomNavigationBarItem(
-                        icon: Icon(Icons.explore_outlined),
-                        activeIcon: Icon(Icons.explore_rounded),
-                        label: 'Explore',
-                      ),
-                      const BottomNavigationBarItem(
-                        icon: Icon(Icons.favorite_border_rounded),
-                        activeIcon: Icon(Icons.favorite_rounded),
-                        label: 'Likes',
-                      ),
-                      BottomNavigationBarItem(
-                        icon: const Icon(Icons.chat_bubble_outline_rounded),
-                        activeIcon: const Icon(Icons.chat_bubble_rounded),
-                        label: _t('chats'),
-                      ),
-                      BottomNavigationBarItem(
-                        icon: const Icon(Icons.person_outline_rounded),
-                        activeIcon: const Icon(Icons.person_rounded),
-                        label: _t('profile'),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
+        return Container(
+  color: kBgOuter,
+  alignment: Alignment.topCenter,
+  child: Material(
+    color: kBgDeep,
+    shape: const Border.symmetric(
+      vertical: BorderSide(color: Colors.white12),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Scaffold(
+      backgroundColor: kBgDeep,
+      body: Stack(
+        children: [
+          SafeArea(child: currentBody),
+          if (activeCall != null) _buildActiveCallOverlay(activeCall),
+        ],
       ),
-    );
+  bottomNavigationBar: activeCall != null
+    ? null
+    : BottomNavigationBar(
+        backgroundColor: kBgOuter,
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: kGoldChampagne,
+        unselectedItemColor: Colors.white54,
+        currentIndex: _navIndex.clamp(0, 4),
+        onTap: (index) => setState(() => _navIndex = index),
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.explore_outlined),
+            activeIcon: Icon(Icons.explore),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.call_outlined),
+            activeIcon: Icon(Icons.call),
+            label: 'Calls',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.chat_bubble_outline),
+            activeIcon: Icon(Icons.chat_bubble),
+            label: 'Chat',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.favorite_border),
+            activeIcon: Icon(Icons.favorite),
+            label: 'Favorites',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings_outlined),
+            activeIcon: Icon(Icons.settings),
+            label: 'Settings',
+          ),
+        ],
+    ),
+    ),
+   ));
   }
 }

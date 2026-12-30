@@ -158,6 +158,11 @@ _controller.add(currentMessages);
       _controller.close();
     }
   }
+  static final LiveMessageStore instance = LiveMessageStore();
+
+  List<Message> messagesFor(String threadId) => List.unmodifiable(_messages);
+
+  Stream<List<Message>> streamFor(String threadId) => _controller.stream;
 }
 
 class Conversation {
