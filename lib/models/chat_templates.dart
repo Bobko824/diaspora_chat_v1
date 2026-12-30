@@ -41,3 +41,26 @@ String templatesHeadingFor(AppChatLanguage lang) {
       return 'Quick templates';
   }
 }
+class ChatTemplates {
+  static const List<String> bigEmojis = [
+    '☕',
+    '❤️',
+    '🙏',
+    '😂',
+    '🇪🇹',
+    '✨',
+  ];
+
+  static bool isEmojiOnly(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return false;
+    final runes = trimmed.runes.toList();
+    if (runes.length > 8) return false;
+    final hasAsciiLetterOrDigit = RegExp(r'[A-Za-z0-9]').hasMatch(trimmed);
+    if (hasAsciiLetterOrDigit) return false;
+    return bigEmojis.any((e) => trimmed == e) ||
+        runes.every(
+          (r) => r >= 0x1F300 || r == 0x2615 || r == 0x2764 || r == 0xFE0F,
+        );
+  }
+}

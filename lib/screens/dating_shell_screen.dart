@@ -3,7 +3,8 @@ import '../copy/app_copy.dart';
 import '../models/dating_models.dart';
 import '../theme/app_theme.dart';
 import 'chat_thread_screen.dart';
-
+import '../models/settings_state.dart';
+import '../services/settings_store.dart';
 class DatingShellScreen extends StatefulWidget {
   const DatingShellScreen({super.key});
 
@@ -15,7 +16,6 @@ class _DatingShellScreenState extends State<DatingShellScreen> {
   int _tabIndex = 0;
   int _discoverIndex = 0;
   final List<DatingProfile> _matches = [];
-
   final List<DatingProfile> _profiles = const [
     DatingProfile(
       id: 'p_selam',
@@ -93,34 +93,40 @@ class _DatingShellScreenState extends State<DatingShellScreen> {
 
 ];
 
-    return Scaffold(
-      body: SafeArea(child: pages[_tabIndex]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tabIndex,
-        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore),
-            label: AppCopy.navDiscover,
+    return ValueListenableBuilder<SettingsState>(
+      valueListenable: SettingsStore.instance.state,
+      builder: (context, settings, _) {
+        final lang = settings.appLanguage;
+        return Scaffold(
+          body: SafeArea(child: pages[_tabIndex]),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tabIndex,
+            onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.explore_outlined),
+                selectedIcon: const Icon(Icons.explore),
+                label: AppCopy.of(lang, 'navDiscover'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.favorite_border),
+                selectedIcon: const Icon(Icons.favorite),
+                label: AppCopy.of(lang, 'navMatches'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.chat_bubble_outline),
+                selectedIcon: const Icon(Icons.chat_bubble),
+                label: AppCopy.of(lang, 'navChats'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.person_outline),
+                selectedIcon: const Icon(Icons.person),
+                label: AppCopy.of(lang, 'navProfile'),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.favorite_border),
-            selectedIcon: Icon(Icons.favorite),
-            label: AppCopy.navMatches,
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline),
-            selectedIcon: Icon(Icons.chat_bubble),
-            label: AppCopy.navChats,
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.tune),
-            selectedIcon: Icon(Icons.tune),
-            label: AppCopy.navProfile,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -240,7 +246,7 @@ class _DatingShellScreenState extends State<DatingShellScreen> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: _handlePass,
-                            child: const Text(AppCopy.passAction),
+                            child:Text(AppCopy.passAction),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -250,7 +256,7 @@ class _DatingShellScreenState extends State<DatingShellScreen> {
                               backgroundColor: HabeshaConnectTheme.terracotta,
                             ),
                             onPressed: () => _handleConnect(profile),
-                            child: const Text(AppCopy.connectAction),
+                            child:Text(AppCopy.connectAction),
                           ),
                         ),
                       ],

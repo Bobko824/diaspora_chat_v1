@@ -26,12 +26,32 @@ class _DmSandboxScreenState extends State<DmSandboxScreen> {
   final Map<String, List<String>> _messagesByThread = {};
   final TextEditingController _messageController = TextEditingController();
   String? _activePeerName;
+  final Set<String> _mutedPeers = <String>{};
+final Set<String> _blockedPeers = <String>{};
+bool _inActiveCall = false;
 
   String _threadKeyFor(String name) {
     final cleaned = name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_');
     return 'dm_$cleaned';
   }
+void _toggleMutePeer(String name) {
+    final isMuted = _mutedPeers.contains(name);
+    setState(() {
+      if (isMuted) {
+        _mutedPeers.remove(name);
+      } else {
+        _mutedPeers.add(name);
+      }
+    });
+    _showNotice(isMuted ? 'Unmuted $name' : 'Muted $name');
+  }
 
+  Map<String, String> _findPersonByName(String name) {
+    return _people.firstWhere(
+      (p) => (p['name'] ?? '') == name,
+      orElse: () => {'name': name, 'role': 'Member'},
+    );
+  }
   void _openProfileSheet(Map<String, String> person) {
     final name = person['name'] ?? 'Member';
     final role = person['role'] ?? 'Member';
@@ -54,8 +74,14 @@ class _DmSandboxScreenState extends State<DmSandboxScreen> {
               );
             });
           },
-          onVoiceCall: () => _showNotice('Voice call with $name'),
-          onVideoCall: () => _showNotice('Video call with $name'),
+          onVoiceCall: () {
+            setState(() => _inActiveCall = true);
+            _showNotice('Voice call with $name');
+          },
+          onVideoCall: () {
+            setState(() => _inActiveCall = true);
+            _showNotice('Video call with $name');
+          },
           onAddContact: () => _showNotice('Added $name to contacts'),
           onInfo: () => _showNotice('$name • $role'),
           onVerifySecurity: () => _showNotice('Security verified for $name'),
@@ -136,13 +162,93 @@ class _DmSandboxScreenState extends State<DmSandboxScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(peer == null ? 'People & Group Members' : '$peer · Direct'),
+  title: Text(
+  peer == null
+      ? 'People & Group Members'
+      : (_mutedPeers.contains(peer) ? '$peer · Muted' : '$peer · Direct'),
+),
         actions: [
           IconButton(
             onPressed: _addPersonDialog,
             icon: const Icon(Icons.person_add),
             tooltip: 'Add Person',
           ),
+          if (peer != null)
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert, color: Color(0xFFE5C168)),
+                color: const Color(0xFF28122E),
+                onSelected: (value) {
+                  final threadKey = _threadKeyFor(peer);
+                  switch (value) {
+                    case 'mute':
+                      _toggleMutePeer(peer);
+                    case 'profile':
+                      _openProfileSheet(_findPersonByName(peer));
+                    case 'clear':
+                      setState(() => _messagesByThread[threadKey] = <String>[]);
+                      _showNotice('Cleared chat with $peer');
+                    case 'end_call':
+                      setState(() => _inActiveCall = false);
+                      _showNotice('Ended call with $peer');
+                    case 'block':
+                      final isBlocked = _blockedPeers.contains(peer);
+                      setState(() {
+                        if (isBlocked) {
+                          _blockedPeers.remove(peer);
+                        } else {
+                          _blockedPeers.add(peer);
+                        }
+                      });
+                      _showNotice(
+                        isBlocked ? 'Unblocked $peer' : 'Blocked $peer',
+                      );
+                  }
+                },
+                itemBuilder: (_) {
+                  final isMuted = _mutedPeers.contains(peer);
+                  final isBlocked = _blockedPeers.contains(peer);
+                  return [
+                    PopupMenuItem(
+                      value: 'mute',
+                      child: Text(
+                        isMuted ? 'Unmute' : 'Mute',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'profile',
+                      child: Text(
+                        'View Profile',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'clear',
+                      child: Text(
+                        'Clear Chat',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'end_call',
+                      enabled: _inActiveCall,
+                      child: Text(
+                        'End Call',
+                        style: TextStyle(
+                          color: _inActiveCall ? Colors.white : Colors.white38,
+                        ),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'block',
+                      child: Text(
+                        isBlocked ? 'Unblock' : 'Block',
+                        style: const TextStyle(color: Colors.amber),
+                      ),
+                    ),
+                  ];
+                },
+              ),
         ],
       ),
       body: Column(
