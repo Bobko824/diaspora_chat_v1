@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'chat_screen.dart';
 import 'settings_screen.dart';
@@ -171,6 +173,16 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
   String _query = '';
   String _myDisplayName = 'Biruk';
 String _myBio = 'Diaspora host & community builder.';
+  String _myPhone = '+1 (780) 555-0194';
+  String _myEmail = 'biruk@habeshagold.app';
+  final bool _myOnline = true;
+  final List<String> _myPosts = [
+    'Hosting tonight''s Addis & Edmonton Live room!',
+    'Welcome to Habesha Gold — drop your city below.',
+  ];
+  final List<String> _myArchivedPosts = [
+    'First community meetup recap (Archived)',
+  ];
 String? _myAvatarPath;
 bool _floatingAvatarEnabled = false;
 Offset _avatarOffset = const Offset(16, 84);
@@ -246,7 +258,7 @@ Offset _avatarOffset = const Offset(16, 84);
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
@@ -495,7 +507,7 @@ Offset _avatarOffset = const Offset(16, 84);
                 ],
               ),
             ],
-          ),
+          )),
         ),
       );
     },
@@ -576,11 +588,17 @@ Future<void> _openConnectChooser(
 Widget _buildMyAvatarWidget({double size = 34, bool showMoveHint = false}) {
   final photo = (_myAvatarPath != null && _myAvatarPath!.isNotEmpty) ? _myAvatarPath : 'assets/images/male_portrait_abel.jpg';
   final Widget content = (photo != null && photo.isNotEmpty)
-      ? Image.asset(
-          photo,
-          fit: BoxFit.cover,
-          errorBuilder:(_, _, _)=> _buildMyInitials(),
-        )
+      ? (photo.startsWith('assets/')
+          ? Image.asset(
+              photo,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _buildMyInitials(),
+            )
+          : Image.file(
+              File(photo),
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _buildMyInitials(),
+            ))
       : _buildMyInitials();
 
   return SizedBox(
@@ -746,71 +764,353 @@ void _openMyProfileSheet() {
   );
 }
 
-Future<void> _openEditMyProfileDialog() async {
-  final nameCtrl = TextEditingController(text: _myDisplayName);
-  final bioCtrl = TextEditingController(text: _myBio);
-  final assetCtrl = TextEditingController(text: _myAvatarPath ?? '');
+  Future<void> _openEditMyProfileDialog() async {
+    final nameCtrl = TextEditingController(text: _myDisplayName);
+    final bioCtrl = TextEditingController(text: _myBio);
+    final phoneCtrl = TextEditingController(text: _myPhone);
+    final emailCtrl = TextEditingController(text: _myEmail);
+    final picker = ImagePicker();
+    int selectedTab = 0; // 0 = Posts, 1 = Archived
 
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: _surfacePlum,
-      title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'edit_my_profile', 'Edit My Profile'),
-        style: TextStyle(color: Colors.white),
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _bgPlum,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: nameCtrl,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(labelText: AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'label_name', 'Name')),
-          ),
-          TextField(
-            controller: bioCtrl,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(labelText: AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'label_bio', 'Bio')),
-          ),
-          TextField(
-            controller: assetCtrl,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              labelText: AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'label_avatar_path', 'Avatar asset path (optional)'),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'cancel', 'Cancel')),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: _champagneGold,
-            foregroundColor: _bgPlum,
-          ),
-          onPressed: () {
-            setState(() {
-              final nextName = nameCtrl.text.trim();
-              if (nextName.isNotEmpty) _myDisplayName = nextName;
-              _myBio = bioCtrl.text.trim();
-              final nextAsset = assetCtrl.text.trim();
-              _myAvatarPath = nextAsset.isEmpty ? null : nextAsset;
-            });
-            Navigator.of(dialogContext).pop();
-            _showToast('Updated profile');
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            Future<void> pickPhoto(ImageSource source) async {
+              try {
+                final picked = await picker.pickImage(
+                  source: source,
+                  maxWidth: 1080,
+                  imageQuality: 85,
+                );
+                if (picked == null) return;
+                setState(() => _myAvatarPath = picked.path);
+                setSheetState(() {});
+                _showToast('Profile photo updated');
+              } catch (_) {
+                _showToast(
+                  source == ImageSource.camera
+                      ? 'Camera not available on this device'
+                      : 'Could not open gallery',
+                );
+              }
+            }
+
+            void showPhotoOptions() {
+              showModalBottomSheet<void>(
+                context: ctx,
+                backgroundColor: _surfacePlum,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                builder: (optCtx) => SafeArea(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.photo_library_outlined, color: _champagneGold),
+                        title: const Text('Choose from Gallery', style: TextStyle(color: Colors.white)),
+                        onTap: () {
+                          Navigator.pop(optCtx);
+                          pickPhoto(ImageSource.gallery);
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.camera_alt_outlined, color: _champagneGold),
+                        title: const Text('Take Photo', style: TextStyle(color: Colors.white)),
+                        onTap: () {
+                          Navigator.pop(optCtx);
+                          pickPhoto(ImageSource.camera);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            final activePosts = selectedTab == 0 ? _myPosts : _myArchivedPosts;
+
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.9,
+              maxChildSize: 0.95,
+              minChildSize: 0.6,
+              builder: (_, scrollCtrl) => ListView(
+                controller: scrollCtrl,
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  14,
+                  18,
+                  MediaQuery.of(ctx).viewInsets.bottom + 24,
+                ),
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white70),
+                        onPressed: () => Navigator.pop(sheetContext),
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'My Profile',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            if (nameCtrl.text.trim().isNotEmpty) {
+                              _myDisplayName = nameCtrl.text.trim();
+                            }
+                            _myBio = bioCtrl.text.trim();
+                            _myPhone = phoneCtrl.text.trim();
+                            _myEmail = emailCtrl.text.trim();
+                          });
+                          Navigator.pop(sheetContext);
+                          _showToast('Profile saved');
+                        },
+                        child: const Text(
+                          'Save',
+                          style: TextStyle(
+                            color: _champagneGold,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  // Telegram-style Avatar + Camera button
+                  Center(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: _champagneGold, width: 2),
+                          ),
+                          child: _buildMyAvatarWidget(size: 92),
+                        ),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: InkWell(
+                            onTap: showPhotoOptions,
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: _champagneGold,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: _bgPlum, width: 2),
+                              ),
+                              child: const Icon(Icons.camera_alt, size: 18, color: _bgPlum),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    nameCtrl.text.trim().isEmpty ? _myDisplayName : nameCtrl.text.trim(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _myOnline ? 'online' : 'last seen recently',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: _myOnline ? const Color(0xFF4ADE80) : Colors.white54,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: showPhotoOptions,
+                      icon: const Icon(Icons.add_a_photo_outlined, size: 16, color: _champagneGold),
+                      label: const Text(
+                        'Set Profile Photo',
+                        style: TextStyle(color: _champagneGold, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Account Info Card (Phone, Email, Name, Bio)
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: _surfacePlum,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _champagneGold.withValues(alpha: 0.2)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Account Info',
+                          style: TextStyle(
+                            color: _champagneGold,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: nameCtrl,
+                          onChanged: (_) => setSheetState(() {}),
+                          style: const TextStyle(color: Colors.white),
+                          decoration: const InputDecoration(
+                            labelText: 'Name',
+                            labelStyle: TextStyle(color: Colors.white60),
+                            prefixIcon: Icon(Icons.person_outline, color: _champagneGold, size: 20),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: phoneCtrl,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: const InputDecoration(
+                            labelText: 'Phone Number',
+                            labelStyle: TextStyle(color: Colors.white60),
+                            prefixIcon: Icon(Icons.phone_outlined, color: _champagneGold, size: 20),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: emailCtrl,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: const InputDecoration(
+                            labelText: 'Email',
+                            labelStyle: TextStyle(color: Colors.white60),
+                            prefixIcon: Icon(Icons.email_outlined, color: _champagneGold, size: 20),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: bioCtrl,
+                          maxLines: 2,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: const InputDecoration(
+                            labelText: 'Bio',
+                            labelStyle: TextStyle(color: Colors.white60),
+                            prefixIcon: Icon(Icons.info_outline, color: _champagneGold, size: 20),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Posts / Archived Posts Tabs
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceChip(
+                          label: Text('Posts (${_myPosts.length})'),
+                          selected: selectedTab == 0,
+                          selectedColor: _champagneGold,
+                          backgroundColor: _surfacePlum,
+                          labelStyle: TextStyle(
+                            color: selectedTab == 0 ? _bgPlum : Colors.white70,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          onSelected: (_) => setSheetState(() => selectedTab = 0),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ChoiceChip(
+                          label: Text('Archived (${_myArchivedPosts.length})'),
+                          selected: selectedTab == 1,
+                          selectedColor: _champagneGold,
+                          backgroundColor: _surfacePlum,
+                          labelStyle: TextStyle(
+                            color: selectedTab == 1 ? _bgPlum : Colors.white70,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          onSelected: (_) => setSheetState(() => selectedTab = 1),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (activePosts.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        'No posts yet',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white54),
+                      ),
+                    )
+                  else
+                    ...activePosts.map(
+                      (post) => Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: _surfacePlum,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(post, style: const TextStyle(color: Colors.white)),
+                            ),
+                            IconButton(
+                              tooltip: selectedTab == 0 ? 'Archive post' : 'Restore post',
+                              icon: Icon(
+                                selectedTab == 0 ? Icons.archive_outlined : Icons.unarchive_outlined,
+                                color: _champagneGold,
+                                size: 20,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  if (selectedTab == 0) {
+                                    _myPosts.remove(post);
+                                    _myArchivedPosts.insert(0, post);
+                                  } else {
+                                    _myArchivedPosts.remove(post);
+                                    _myPosts.insert(0, post);
+                                  }
+                                });
+                                setSheetState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
           },
-          child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_save', 'Save')),
-        ),
-      ],
-    ),
-  );
-
-  nameCtrl.dispose();
-  bioCtrl.dispose();
-  assetCtrl.dispose();
-}
+        );
+      },
+    );
+  }
 void _topUpGold(int amount) {
   setState(() {
     _goldBalance += amount;
