@@ -1,3 +1,4 @@
+import 'settings_extras.dart';
 import 'package:flutter/material.dart';
 import '../copy/app_copy.dart';
 import '../models/settings_state.dart';
@@ -13,6 +14,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  static const Color _champagneGold = Color(0xFFE5C158);
   static const Color _bg = Color(0xFF190A14);
   static const Color _cardBg = Color(0xFF261220);
   static const Color _gold = Color(0xFFD4AF6A);
@@ -52,7 +54,6 @@ Future<void> _retrySync() async {
   required String confirmLabel,
   required VoidCallback onConfirm,
 }) async {
-  final lang = SettingsStore.instance.state.value.appLanguage;
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -60,15 +61,30 @@ Future<void> _retrySync() async {
       title: Text(title, style: const TextStyle(color: Colors.white)),
       content: Text(body, style: const TextStyle(color: _muted)),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(_tr(lang, 'cancel', 'Cancel')),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(confirmLabel),
-        ),
-      ],
+          IconButton(
+            tooltip: 'Search settings',
+            icon: Icon(_showSearch ? Icons.close : Icons.search),
+            onPressed: () => setState(() {
+              _showSearch = !_showSearch;
+              if (!_showSearch) _searchQuery = '';
+            }),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'More options',
+            onSelected: (v) {
+              if (v == 'link') showLinkDeviceDialog(context, _champagneGold);
+              if (v == 'logout') {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Logged out of current session')),
+                );
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'link', child: Text('Link device (QR)')),
+              PopupMenuItem(value: 'logout', child: Text('Log out')),
+            ],
+          ),
+        ],
     ),
   );
   if (ok == true) onConfirm();
@@ -134,6 +150,7 @@ Widget _card(List<Widget> children) {
                 builder: (_, scrollController) {
                   return Column(
                     children: [
+          ..._buildExtraSections(_champagneGold),
                       const SizedBox(height: 10),
                       Container(
                         width: 40,
@@ -221,7 +238,194 @@ Widget _card(List<Widget> children) {
       SettingsStore.instance.update((c) => c.copyWith(appLanguage: selected));
     }
   }
- @override
+ 
+    bool _showSearch = false;
+  String _searchQuery = '';
+  bool _appNotifSound = true;
+  bool _appNotifVibrate = true;
+  bool _appNotifBadge = true;
+  bool _powerSaving = false;
+  bool _futurePrivacyLock = false;
+  final List<String> _linkedAccounts = ['Primary (@habesha_gold)'];
+  final List<String> _favoriteChats = ['Meron Alemu'];
+
+  void _openAskQuestionSheet() {
+    final ctrl = TextEditingController();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF24132C),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+          ..._buildExtraSections(_champagneGold),
+            const Text('Ask a Question', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            TextField(controller: ctrl, maxLines: 3, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'How can we help with Habesha Gold?', hintStyle: TextStyle(color: Colors.white54))),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Question sent to support')));
+              },
+              child: const Text('Send'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildExtraSections(Color gold) {
+    bool match(String title) => _searchQuery.trim().isEmpty || title.toLowerCase().contains(_searchQuery.trim().toLowerCase());
+    Widget card(String heading, List<Widget> tiles) {
+      final visible = tiles.whereType<Widget>().toList();
+      if (visible.isEmpty) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ..._buildExtraSections(_champagneGold),
+          const SizedBox(height: 16),
+          Text(heading, style: TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 14)),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(color: const Color(0xFF24132C), borderRadius: BorderRadius.circular(16)),
+            child: Column(children: visible),
+          ),
+        ],
+      );
+    }
+
+    return [
+      if (match('Profile') || match('Link device') || match('Barcode'))
+        Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: const Color(0xFF24132C), borderRadius: BorderRadius.circular(16)),
+          child: Row(
+            children: [
+          ..._buildExtraSections(_champagneGold),
+              CircleAvatar(radius: 26, backgroundColor: gold, child: const Icon(Icons.person, color: Color(0xFF24132C))),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+          ..._buildExtraSections(_champagneGold),
+                    Text(_linkedAccounts.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+                    const Text('Online • Tap QR to link desktop', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Link device barcode',
+                icon: Icon(Icons.qr_code_2, color: gold, size: 28),
+                onPressed: () => showLinkDeviceDialog(context, gold),
+              ),
+            ],
+          ),
+        ),
+      card('Account & Device Linking', [
+        if (match('Add account'))
+          ListTile(
+            leading: Icon(Icons.person_add_alt_1, color: gold),
+            title: const Text('Add account', style: TextStyle(color: Colors.white)),
+            subtitle: Text('${_linkedAccounts.length} active', style: const TextStyle(color: Colors.white60)),
+            onTap: () {
+              setState(() => _linkedAccounts.add('Account ${_linkedAccounts.length + 1}'));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Account added')));
+            },
+          ),
+        if (match('Link device barcode'))
+          ListTile(
+            leading: Icon(Icons.qr_code_scanner, color: gold),
+            title: const Text('Link device barcode', style: TextStyle(color: Colors.white)),
+            subtitle: const Text('Pair desktop or companion browser', style: TextStyle(color: Colors.white60)),
+            onTap: () => showLinkDeviceDialog(context, gold),
+          ),
+        if (match('Device power saving'))
+          SwitchListTile(
+            secondary: Icon(Icons.battery_saver, color: gold),
+            title: const Text('Device power saving', style: TextStyle(color: Colors.white)),
+            value: _powerSaving,
+            onChanged: (v) => setState(() => _powerSaving = v),
+          ),
+      ]),
+      card('App Notifications (Separate)', [
+        if (match('Notification sound'))
+          SwitchListTile(
+            secondary: Icon(Icons.notifications_active, color: gold),
+            title: const Text('App notification sound', style: TextStyle(color: Colors.white)),
+            value: _appNotifSound,
+            onChanged: (v) => setState(() => _appNotifSound = v),
+          ),
+        if (match('Kind of notification'))
+          SwitchListTile(
+            secondary: Icon(Icons.vibration, color: gold),
+            title: const Text('Kind of notification (Vibration & Badge)', style: TextStyle(color: Colors.white)),
+            subtitle: Text(_appNotifVibrate && _appNotifBadge ? 'Sound + vibrate + badge' : 'Custom'),
+            value: _appNotifVibrate && _appNotifBadge,
+            onChanged: (v) => setState(() {
+              _appNotifVibrate = v;
+              _appNotifBadge = v;
+            }),
+          ),
+      ]),
+      card('Chat, Privacy & Storage', [
+        if (match('Chat setting'))
+          ListTile(leading: Icon(Icons.chat_bubble_outline, color: gold), title: const Text('Chat setting', style: TextStyle(color: Colors.white)), subtitle: const Text('Enter to send, media auto-load', style: TextStyle(color: Colors.white60)), onTap: () {}),
+        if (match('Private security'))
+          ListTile(leading: Icon(Icons.lock_outline, color: gold), title: const Text('Private security', style: TextStyle(color: Colors.white)), subtitle: const Text('Screen lock & session checks', style: TextStyle(color: Colors.white60)), onTap: () {}),
+        if (match('Future privacy setting'))
+          SwitchListTile(
+            secondary: Icon(Icons.shield_outlined, color: gold),
+            title: const Text('Future privacy setting', style: TextStyle(color: Colors.white)),
+            subtitle: const Text('Auto-apply upcoming privacy guards', style: TextStyle(color: Colors.white60)),
+            value: _futurePrivacyLock,
+            onChanged: (v) => setState(() => _futurePrivacyLock = v),
+          ),
+        if (match('Data and storage'))
+          ListTile(
+            leading: Icon(Icons.storage, color: gold),
+            title: const Text('Data and storage', style: TextStyle(color: Colors.white)),
+            subtitle: const Text('Clear media cache', style: TextStyle(color: Colors.white60)),
+            onTap: () {
+              SettingsStore.instance.clearMediaCache();
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Media cache cleared')));
+            },
+          ),
+        if (match('Chat favorite'))
+          ListTile(
+            leading: Icon(Icons.star_border, color: gold),
+            title: const Text('Chat favorite', style: TextStyle(color: Colors.white)),
+            subtitle: Text(_favoriteChats.join(', '), style: const TextStyle(color: Colors.white60)),
+            onTap: () {},
+          ),
+      ]),
+      card('Habesha Gold & Support', [
+        if (match('Habasha Gold Premium'))
+          ListTile(leading: Icon(Icons.workspace_premium, color: gold), title: const Text('Habasha Gold Premium', style: TextStyle(color: Colors.white)), onTap: () {}),
+        if (match('Habasha Gold Status'))
+          ListTile(leading: Icon(Icons.verified, color: gold), title: const Text('Habasha Gold Status', style: TextStyle(color: Colors.white)), onTap: () {}),
+        if (match('Habasha Gold Business'))
+          ListTile(leading: Icon(Icons.business_center, color: gold), title: const Text('Habasha Gold Business', style: TextStyle(color: Colors.white)), onTap: () {}),
+        if (match('Ask a question'))
+          ListTile(leading: Icon(Icons.help_outline, color: gold), title: const Text('Ask a question', style: TextStyle(color: Colors.white)), onTap: _openAskQuestionSheet),
+      ]),
+      const SizedBox(height: 16),
+      OutlinedButton.icon(
+        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Logged out of current session'))),
+        icon: const Icon(Icons.logout),
+        label: const Text('Log out'),
+      ),
+    ];
+  }
+
+  /// $marker
+  @override
+  @override
   Widget build(BuildContext context) {
     return Container(
       color: _bg,
@@ -233,6 +437,7 @@ Widget _card(List<Widget> children) {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: [
+          ..._buildExtraSections(_champagneGold),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -242,12 +447,14 @@ Widget _card(List<Widget> children) {
                 ),
                 child: Row(
                   children: [
+          ..._buildExtraSections(_champagneGold),
                     const Icon(Icons.settings, color: _gold, size: 28),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+          ..._buildExtraSections(_champagneGold),
                           Text(
                             _tr(lang, 'settings_title', 'Settings'),
                             style: const TextStyle(
