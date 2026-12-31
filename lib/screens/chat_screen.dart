@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import '../copy/app_copy.dart';
 import 'package:flutter/material.dart';
 
@@ -266,6 +268,70 @@ void dispose() {
     });
   }
 
+  final Map<String, Uint8List> _sentPhotoBytes = {};
+  final Map<String, String> _sentVideoNames = {};
+  CameraDevice _preferredCamera = CameraDevice.rear;
+
+  Future<void> _pickAndSendMedia({required ImageSource source, required bool isVideo}) async {
+    final picker = ImagePicker();
+    try {
+      if (isVideo) {
+        final picked = await picker.pickVideo(source: source, preferredCameraDevice: _preferredCamera);
+        if (picked == null) return;
+        setState(() {
+          _msgSeq += 1;
+          final id = 'msg_$_msgSeq';
+          _sentVideoNames[id] = picked.name;
+          _messages.add(HabeshaChatMessage(id: id, senderId: 'me', isMe: true, timestampLabel: _nowLabel(), kind: HabeshaMessageKind.text, text: 'Video: ${picked.name}', isRead: false));
+        });
+      } else {
+        final picked = await picker.pickImage(source: source, preferredCameraDevice: _preferredCamera, maxWidth: 1280, imageQuality: 85);
+        if (picked == null) return;
+        final bytes = await picked.readAsBytes();
+        setState(() {
+          _msgSeq += 1;
+          final id = 'msg_$_msgSeq';
+          _sentPhotoBytes[id] = bytes;
+          _messages.add(HabeshaChatMessage(id: id, senderId: 'me', isMe: true, timestampLabel: _nowLabel(), kind: HabeshaMessageKind.text, text: 'Photo', isRead: false));
+        });
+      }
+      _scrollToBottom();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(source == ImageSource.camera ? 'Camera not available on this device' : 'Could not open gallery')));
+    }
+  }
+
+  void _openMediaPickerSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF24132C),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sCtx) => StatefulBuilder(
+        builder: (ctx, setS) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                const Text('Send Photo or Video', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () { setState(() => _preferredCamera = _preferredCamera == CameraDevice.rear ? CameraDevice.front : CameraDevice.rear); setS(() {}); },
+                  icon: const Icon(Icons.cameraswitch_outlined, color: _champagneGold, size: 18),
+                  label: Text(_preferredCamera == CameraDevice.front ? 'Front' : 'Rear', style: const TextStyle(color: _champagneGold, fontWeight: FontWeight.w700)),
+                ),
+              ]),
+              const Divider(color: Colors.white12),
+              ListTile(leading: const Icon(Icons.camera_alt_outlined, color: _champagneGold), title: const Text('Take Photo', style: TextStyle(color: Colors.white)), onTap: () { Navigator.pop(sCtx); _pickAndSendMedia(source: ImageSource.camera, isVideo: false); }),
+              ListTile(leading: const Icon(Icons.videocam_outlined, color: _champagneGold), title: const Text('Record Video', style: TextStyle(color: Colors.white)), onTap: () { Navigator.pop(sCtx); _pickAndSendMedia(source: ImageSource.camera, isVideo: true); }),
+              ListTile(leading: const Icon(Icons.photo_library_outlined, color: _champagneGold), title: const Text('Choose Photo from Gallery', style: TextStyle(color: Colors.white)), onTap: () { Navigator.pop(sCtx); _pickAndSendMedia(source: ImageSource.gallery, isVideo: false); }),
+              ListTile(leading: const Icon(Icons.video_library_outlined, color: _champagneGold), title: const Text('Choose Video from Gallery', style: TextStyle(color: Colors.white)), onTap: () { Navigator.pop(sCtx); _pickAndSendMedia(source: ImageSource.gallery, isVideo: true); }),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
   void _sendText(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return;
@@ -622,6 +688,16 @@ setState(() {
     Widget content;
     switch (msg.kind) {
       case HabeshaMessageKind.text:
+        final photoBytes = _sentPhotoBytes[msg.id];
+        final videoName = _sentVideoNames[msg.id];
+        if (photoBytes != null) {
+          content = ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(photoBytes, width: 220, height: 220, fit: BoxFit.cover));
+          break;
+        }
+        if (videoName != null) {
+          content = Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.play_circle_fill, color: textColor, size: 28), const SizedBox(width: 8), Flexible(child: Text(videoName, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: textColor, fontWeight: FontWeight.w600)))]);
+          break;
+        }
         content = Text(msg.text, style: TextStyle(
             color: textColor,
             fontSize: _chatMessageFontSize(msg.text),
@@ -1048,7 +1124,8 @@ Widget _buildComposer() {
                       onSubmitted: _sendText,
                     ),
                   ),
-                  IconButton(
+                  IconButton(tooltip: 'Send Photo or Video', onPressed: _openMediaPickerSheet, icon: const Icon(Icons.camera_alt_outlined, color: _champagneGold)),
+          IconButton(
                   tooltip: 'AI Reply',
                   onPressed: _applyAiReply,
                   icon: Icon(Icons.auto_awesome, color: _champagneGold),
