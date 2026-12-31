@@ -463,25 +463,59 @@ class _SettingsExtraHeaderAndSectionsState
                   onPressed: () => showLinkDeviceDialog(context, gold),
                 ),
                 PopupMenuButton<String>(
+                  tooltip: 'Quick account & privacy menu',
+                  color: const Color(0xFF24132C),
                   icon: Icon(Icons.more_vert, color: gold),
                   onSelected: (v) {
+                    if (v == 'signin') _openAddAccountDialog();
                     if (v == 'link') showLinkDeviceDialog(context, gold);
-                    if (v == 'add') _openAddAccountDialog();
-                    if (v == 'logout') {
+                    if (v == 'privacy') _openPrivacySecuritySheet();
+                    if (v == 'location_block') {
+                      _showInfoSheet(
+                        'Online, Location & Blocked Controls',
+                        'Your active visibility and safety controls (also available below in the main list):',
+                        bullets: [
+                          'Hide online status & Last seen: Managed in Privacy rows below',
+                          'City & Diaspora Location filter: Active in Discovery & Region',
+                          'Blocked contacts: Protected from calling or messaging you',
+                        ],
+                      );
+                    }
+                    if (v == 'help') _openAskQuestionSheet();
+                    if (v == 'signout') {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Logged out of current session'),
+                          content: Text('Signed out of current session'),
                         ),
                       );
                     }
                   },
                   itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'add', child: Text('Add account')),
+                    PopupMenuItem(
+                      value: 'signin',
+                      child: Text('Sign in / Add account', style: TextStyle(color: Colors.white)),
+                    ),
                     PopupMenuItem(
                       value: 'link',
-                      child: Text('Link device (QR)'),
+                      child: Text('Link device (QR)', style: TextStyle(color: Colors.white)),
                     ),
-                    PopupMenuItem(value: 'logout', child: Text('Log out')),
+                    PopupMenuItem(
+                      value: 'privacy',
+                      child: Text('Privacy & Security lock', style: TextStyle(color: Colors.white)),
+                    ),
+                    PopupMenuItem(
+                      value: 'location_block',
+                      child: Text('Last seen, City & Blocked', style: TextStyle(color: Colors.white)),
+                    ),
+                    PopupMenuItem(
+                      value: 'help',
+                      child: Text('Help & Ask a question', style: TextStyle(color: Colors.white)),
+                    ),
+                    PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'signout',
+                      child: Text('Sign out', style: TextStyle(color: Color(0xFFFF8A80))),
+                    ),
                   ],
                 ),
               ],
