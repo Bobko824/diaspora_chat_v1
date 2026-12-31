@@ -347,7 +347,7 @@ Widget _card(List<Widget> children) {
                         _tr(
                           lang,
                           'message_permission_${m.name}',
-                          m.toString(),
+                          m == MessagePermission.matchesOnly ? 'Matches only' : (m == MessagePermission.nobody ? 'Nobody' : 'Everyone'),
                         ),
                       ),
             ),
