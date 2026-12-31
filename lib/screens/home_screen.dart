@@ -167,7 +167,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
   final Map<String, String> _localContactNames = <String, String>{};
   int _navIndex = 0;
   _DiscoveryFilter _filter = _DiscoveryFilter.all;
-  HabeshaChatLanguage _language = HabeshaChatLanguage.english;
+  final HabeshaChatLanguage _language = HabeshaChatLanguage.english;
   String _query = '';
   String _myDisplayName = 'Biruk';
 String _myBio = 'Diaspora host & community builder.';
@@ -574,7 +574,7 @@ Future<void> _openConnectChooser(
 }
 
 Widget _buildMyAvatarWidget({double size = 34, bool showMoveHint = false}) {
-  final photo = _myAvatarPath;
+  final photo = (_myAvatarPath != null && _myAvatarPath!.isNotEmpty) ? _myAvatarPath : 'assets/images/male_portrait_abel.jpg';
   final Widget content = (photo != null && photo.isNotEmpty)
       ? Image.asset(
           photo,
@@ -597,6 +597,37 @@ Widget _buildMyAvatarWidget({double size = 34, bool showMoveHint = false}) {
             child: content,
           ),
         ),
+        if (!showMoveHint)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 15, minHeight: 15),
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _champagneGold,
+                shape: BoxShape.circle,
+                border: Border.all(color: _bgPlum, width: 1.5),
+              ),
+              child: Text(
+                _myDisplayName.trim().isEmpty
+                    ? 'U'
+                    : _myDisplayName
+                        .trim()
+                        .split(RegExp(r'\s+'))
+                        .take(2)
+                        .map((w) => w[0].toUpperCase())
+                        .join(),
+                style: const TextStyle(
+                  color: _bgPlum,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
         if (showMoveHint)
           Positioned(
             right: -2,
@@ -1261,62 +1292,113 @@ Future<void> _openGallerySheet(HabeshaChatMember member) async {
     ),
   ),
 ),
-              PopupMenuButton<HabeshaChatLanguage>(
-                tooltip: 'Language',
-                color: _surfacePlum,
-                initialValue: _language,
-              onSelected: (lang) {
-  final appLang = switch (lang.name.toLowerCase()) {
-    'amharic' => AppLanguage.amharic,
-    'oromoo' || 'afaanoromoo' => AppLanguage.oromo,
-    'somali' => AppLanguage.somali,
-    'arabic' => AppLanguage.arabic,
-    _ => AppLanguage.english,
-  };
-  setState(() => _language = lang);
-  SettingsStore.instance.update(
-    (c) => c.copyWith(appLanguage: appLang),
-  );
-},
-                itemBuilder: (_) => HabeshaChatLanguage.values
-                    .map(
-                      (lang) => PopupMenuItem<HabeshaChatLanguage>(
-                        value: lang,
-                        child: Text(
-                          lang.label,
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                      ),
-                    )
-                    .toList(),                    
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _champagneGold,
+                  foregroundColor: _bgPlum,
+                  visualDensity: VisualDensity.compact,
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: () => _showToast('Starting live room...'),
+                icon: const Icon(Icons.sensors, size: 16),
+               label: Text(
+        AppCopy.of(lang, 'goLive'),
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+      ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: _surfacePlum,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: _champagneGold.withValues(alpha: 0.6),
                   ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.stars, size: 15, color: _champagneGold),
+                    const SizedBox(width: 4),
+                    Text(
+          '$_goldBalance ${AppCopy.of(lang, 'goldLabel')}',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              PopupMenuButton<_DiscoveryFilter>(
+                tooltip: 'Filter',
+                color: _surfacePlum,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: _champagneGold.withValues(alpha: 0.35)),
+                ),
+                onSelected: (item) => setState(() => _filter = item),
+                itemBuilder: (_) => _DiscoveryFilter.values.map((item) {
+                  final raw = switch (item) {
+                    _DiscoveryFilter.all => 'All',
+                    _DiscoveryFilter.ethiopia => 'Ethiopia',
+                    _DiscoveryFilter.canada => 'Canada',
+                    _DiscoveryFilter.usa => 'USA',
+                    _DiscoveryFilter.live => 'Live',
+                  };
+                  final selected = _filter == item;
+                  return PopupMenuItem<_DiscoveryFilter>(
+                    value: item,
+                    child: Text(
+                      _localizedFilterLabel(raw),
+                      style: TextStyle(
+                        color: selected ? _champagneGold : Colors.white,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  );
+                }).toList(),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: _surfacePlum,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: _champagneGold.withValues(alpha: 0.4),
-                    ),
+                    border: Border.all(color: _champagneGold.withValues(alpha: 0.6)),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.language, size: 15, color: _champagneGold),
-                      Icon(
-                        Icons.arrow_drop_down,
-                        size: 16,
-                        color: _goldBright,
+                      const Icon(Icons.public, size: 15, color: _champagneGold),
+                      const SizedBox(width: 4),
+                      Text(
+                        _localizedFilterLabel(switch (_filter) {
+                          _DiscoveryFilter.all => 'All',
+                          _DiscoveryFilter.ethiopia => 'Ethiopia',
+                          _DiscoveryFilter.canada => 'Canada',
+                          _DiscoveryFilter.usa => 'USA',
+                          _DiscoveryFilter.live => 'Live',
+                        }),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
                       ),
+                      const SizedBox(width: 2),
+                      const Icon(Icons.arrow_drop_down, size: 16, color: _champagneGold),
                     ],
                   ),
                 ),
               ),
-            ],
-          ),
-         const SizedBox(width: 8),
+              const Spacer(),
       if (!_floatingAvatarEnabled)
 Align(
   alignment: Alignment.centerRight,
@@ -1381,49 +1463,6 @@ Align(
     ),
   ),
 ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _champagneGold,
-                  foregroundColor: _bgPlum,
-                  visualDensity: VisualDensity.compact,
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: () => _showToast('Starting live room...'),
-                icon: const Icon(Icons.sensors, size: 16),
-               label: Text(
-        AppCopy.of(lang, 'goLive'),
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-      ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _surfacePlum,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: _champagneGold.withValues(alpha: 0.6),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.stars, size: 15, color: _champagneGold),
-                    const SizedBox(width: 4),
-                    Text(
-          '$_goldBalance ${AppCopy.of(lang, 'goldLabel')}',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-                  ],
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -1459,46 +1498,6 @@ Align(
                 borderRadius: BorderRadius.circular(999),
                 borderSide: const BorderSide(color: _champagneGold),
               ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 6,
-              runSpacing: 6,
-              children: _DiscoveryFilter.values.map((item) {
-                final selected = _filter == item;
-                final label = switch (item) {
-                  _DiscoveryFilter.all => 'All',
-                  _DiscoveryFilter.ethiopia => 'Ethiopia',
-                  _DiscoveryFilter.canada => 'Canada',
-                  _DiscoveryFilter.usa => 'USA',
-                  _DiscoveryFilter.live => 'Live',
-                };
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(_localizedFilterLabel(label)),
-                    selected: selected,
-                    showCheckmark: false,
-                    selectedColor: _champagneGold,
-                    backgroundColor: _surfacePlum,
-                    side: BorderSide(
-                      color: selected
-                          ? _champagneGold
-                          : _champagneGold.withValues(alpha: 0.35),
-                    ),
-                    labelStyle: TextStyle(
-                      color: selected ? _bgPlum : Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                    ),
-                    shape: const StadiumBorder(),
-                    onSelected: (_) => setState(() => _filter = item),
-                  ),
-                );
-              }).toList(),
             ),
           ),
         ],
