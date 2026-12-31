@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import '../copy/app_copy.dart';
+import 'package:flutter/material.dart';
 
 import '../services/settings_store.dart';
 enum HabeshaChatLanguage {
@@ -187,53 +188,7 @@ class _HabeshaGoldChatScreenState extends State<HabeshaGoldChatScreen> {
   static const Color _goldBright = Color(0xFFF3D999);
   static const Color _textMuted = Color(0xFFCBB8D2);
 
-  static const List<String> _quickReplies = <String>[
-  // Greetings & Check-ins
-  'Akkam! Nagaa keessanii?',
-  'Akkam jirta? Fayyaa keetii?',
-  'Nagaa bultan! Akkam bultan?',
-  'Oolmaa gaarii! Akkam ooltan?',
-  'Baga nagaan dhuftan!',
-  'Baga wal agarre!',
-  'Maal haaraatu jira?',
-  'Yeroo gaarii dabarsaa!',
 
-  // Conversation & Warmth
-  'Bayyeen gammade!',
-  'Galatoomaa! Waaqa haa kennu.',
-  'Si yaadeera!',
-  'Si jaalladha / Si kabaja.',
-  'Dubbiin keessan baay’ee nama gammachiisa.',
-  'Eeyyee, sirriidha.',
-  'Lakki, amma hin danda’u.',
-  'Mee naaf ibsi.',
-
-  // Coffee, Food & Diaspora Life
-  'Buna dhugnaa?',
-  'Yeroo bunaatti wal arginaa?',
-  'Nyaata nyaattanii?',
-  'Manaa fi maatii akkam?',
-  'Biyya alaatti akkam jira?',
-  'Finfinnee / Oromiyaa ni yaaddaa?',
-  'Ayyaana gaarii!',
-  'Waggaa haaraa gammachuu!',
-
-  // Plans, Calls & Replies
-  'Bilbilaan haasofnaa?',
-  'Viidiyoo irratti wal arginaa?',
-  'Booda sin dubbisa.',
-  'Amma hojii irran jira.',
-  'Yoom wal argina?',
-  'Bakka kamitti wal argina?',
-  'Nagaa dhaqaa! Waaqayyo isin haa eegu.',
-  'Halkan gaarii! Abjuu gaarii.',
-];
-
-static const List<String> _oromoQuickEmojis = <String>[
-  '🇪🇹', '☕', '❤️', '🙏', '🤝', '✨', '🎉', '🎶',
-  '🌞', '🌙', '💬', '📞', '📹', '🏡', '🌍', '💐',
-  '😊', '😂', '🥰', '👏', '🔥', '💯', '👍', '🕊️',
-];
 
   static const List<HabeshaGift> _gifts = <HabeshaGift>[
     HabeshaGift(name: 'Jebena Buna', goldCost: 15, icon: Icons.coffee),
@@ -277,7 +232,7 @@ void dispose() {
         isMe: false,
         timestampLabel: '1:12 PM',
         kind: HabeshaMessageKind.text,
-        text: 'Selam! Welcome to Habesha Gold.',
+        text: AppCopy.starterWelcome(SettingsStore.instance.state.value.appLanguage),
         isRead: true,
       ),
       HabeshaChatMessage(
@@ -616,7 +571,7 @@ setState(() {
                           widget.onVoiceCall?.call(member);
                         },
                         icon: const Icon(Icons.call, size: 18),
-                        label: const Text('Call'),
+                        label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'call', 'Call')),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -645,7 +600,7 @@ setState(() {
                           _openGiftSheet();
                         },
                         icon: const Icon(Icons.card_giftcard, size: 18),
-                        label: const Text('Gift'),
+                        label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'gift', 'Gift')),
                       ),
                     ),
                   ],
@@ -667,11 +622,9 @@ setState(() {
     Widget content;
     switch (msg.kind) {
       case HabeshaMessageKind.text:
-        content = Text(
-          msg.text,
-          style: TextStyle(
+        content = Text(msg.text, style: TextStyle(
             color: textColor,
-            fontSize: 14,
+            fontSize: _chatMessageFontSize(msg.text),
             height: 1.35,
             fontWeight: isMe ? FontWeight.w500 : FontWeight.w400,
           ),
@@ -756,57 +709,6 @@ setState(() {
             ),
           ],
         ),
-      ),
-    );
-  }
-
- Widget _buildOromoEmojiBar() {
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        itemCount: _oromoQuickEmojis.length,
-        separatorBuilder:(_, _) =>const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final emoji = _oromoQuickEmojis[index];
-          return InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () {
-              final text = _inputController.text;
-              final selection = _inputController.selection;
-              if (!selection.isValid) {
-                _inputController.text = '$text$emoji';
-                _inputController.selection = TextSelection.collapsed(
-                  offset: _inputController.text.length,
-                );
-                return;
-              }
-              final updated = text.replaceRange(
-                selection.start,
-                selection.end,
-                emoji,
-              );
-              _inputController.value = TextEditingValue(
-                text: updated,
-                selection: TextSelection.collapsed(
-                  offset: selection.start + emoji.length,
-                ),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: _surfacePlum,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _champagneGold.withValues(alpha: 0.35)),
-              ),
-              child: Center(
-                child: Text(emoji, style: const TextStyle(fontSize: 18)),
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -946,7 +848,7 @@ setState(() {
               ),
             ),
             Text(
-              widget.member.isOnline ? 'online now' : widget.member.city,
+              widget.member.isOnline ? AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'online_now', 'online now') : widget.member.city,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -1000,45 +902,19 @@ setState(() {
           icon: const Icon(Icons.more_vert, color: Colors.white),
           onSelected: _onChatMenuSelected,
           itemBuilder: (context) => [
-            const PopupMenuItem(
-              value: _ChatMenuAction.settings,
-              height: 48,
-              child: Text('Settings', style: TextStyle(color: Colors.white)),
-            ),
-            const PopupMenuItem(
-              value: _ChatMenuAction.wallpaperAndMedia,
-              height: 48,
-              child: Text(
-                'Chat Settings / Wallpaper & Media',
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-            const PopupMenuItem(
-              value: _ChatMenuAction.searchInChat,
-              height: 48,
-              child: Text('Search in Chat', style: TextStyle(color: Colors.white)),
-            ),
+            PopupMenuItem(value: _ChatMenuAction.settings, height: 48, child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'navSettings', 'Settings'), style: const TextStyle(color: Colors.white))),
+            PopupMenuItem(value: _ChatMenuAction.wallpaperAndMedia, height: 48, child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'chat_settings_wallpaper', 'Chat Settings / Wallpaper & Media'), style: const TextStyle(color: Colors.white))),
+            PopupMenuItem(value: _ChatMenuAction.searchInChat, height: 48, child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'search_in_chat', 'Search in Chat'), style: const TextStyle(color: Colors.white))),
             PopupMenuItem(
               value: _ChatMenuAction.muteNotifications,
               height: 48,
               child: Text(
-                _isMuted ? 'Unmute Notifications' : 'Mute Notifications',
+                AppCopy.t(SettingsStore.instance.state.value.appLanguage, _isMuted ? 'unmute_notifications' : 'mute_notifications'),
                 style: const TextStyle(color: Colors.white),
               ),
             ),
-            const PopupMenuItem(
-              value: _ChatMenuAction.clearChat,
-              height: 48,
-              child: Text('Clear Chat', style: TextStyle(color: Colors.white)),
-            ),
-            const PopupMenuItem(
-              value: _ChatMenuAction.blockOrReport,
-              height: 48,
-              child: Text(
-                'Block or Report',
-                style: TextStyle(color: Color(0xFFFF8A80)),
-              ),
-            ),
+            PopupMenuItem(value: _ChatMenuAction.clearChat, height: 48, child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'clear_chat', 'Clear Chat'), style: const TextStyle(color: Colors.white))),
+            PopupMenuItem(value: _ChatMenuAction.blockOrReport, height: 48, child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'block_or_report', 'Block or Report'), style: const TextStyle(color: Color(0xFFFF8A80)))),
           ],
         ),
       ),
@@ -1138,29 +1014,6 @@ void _startVoiceCall() {
       ),
     );
   }
-  Widget _buildQuickRepliesBar() {
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        itemCount: _quickReplies.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final reply = _quickReplies[index];
-          return ActionChip(
-            label: Text(reply),
-            onPressed: () {
-              _inputController.text = reply;
-              _inputController.selection = TextSelection.collapsed(
-                offset: _inputController.text.length,
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
 Widget _buildComposer() {
     return Container(
       color: _surfacePlum,
@@ -1169,65 +1022,335 @@ Widget _buildComposer() {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_showQuickReplies) ...[
-              _buildOromoCultureStrip(),
-              const SizedBox(height: 6),
-              _buildOromoEmojiBar(),
-              const SizedBox(height: 6),
-              _buildQuickRepliesBar(),
-            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Quick Replies',
-                    icon: Icon(
-                      _showQuickReplies
-                          ? Icons.keyboard_hide
-                          : Icons.emoji_emotions_outlined,
-                      color: _champagneGold,
-                    ),
-                    onPressed: () =>
-                        setState(() => _showQuickReplies = !_showQuickReplies),
+                  tooltip: 'Emoji & Templates',
+                  icon: Icon(
+                    _showQuickReplies
+                        ? Icons.keyboard_alt_outlined
+                        : Icons.emoji_emotions_outlined,
+                    color: _champagneGold,
                   ),
+                  onPressed: () {
+                    setState(() => _showQuickReplies = !_showQuickReplies);
+                    if (_showQuickReplies) FocusScope.of(context).unfocus();
+                  },
+                ),
                   Expanded(
                     child: TextField(
+                      keyboardType: TextInputType.multiline,
+                      minLines: 1,
+                      maxLines: 5,
                       controller: _inputController,
                       onSubmitted: _sendText,
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Voice note',
-                    icon: const Icon(Icons.mic, color: _champagneGold),
-                    onPressed: _toggleVoiceNote,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.card_giftcard, color: _champagneGold),
-                    onPressed: _openGiftSheet,
-                  ),
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        backgroundColor: _champagneGold,
-                        foregroundColor: _bgPlum,
-                        shape: const CircleBorder(),
+                  tooltip: 'AI Reply',
+                  onPressed: _applyAiReply,
+                  icon: Icon(Icons.auto_awesome, color: _champagneGold),
+                ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _inputController,
+                  builder: (context, value, _) {
+                    final hasText = value.text.trim().isNotEmpty;
+                    return SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          backgroundColor: _champagneGold,
+                          foregroundColor: _bgPlum,
+                          shape: const CircleBorder(),
+                        ),
+                        onPressed: hasText ? () => _sendText(_inputController.text) : _toggleVoiceNote,
+                        child: Icon(hasText ? Icons.send : Icons.mic, size: 18),
                       ),
-                      onPressed: () => _sendText(_inputController.text),
-                      child: const Icon(Icons.send, size: 18),
-                    ),
-                  ),
+                    );
+                  },
+                ),
                 ],
               ),
             ),
+          if (_showQuickReplies) _buildWhatsAppTray(),
           ],
         ),
       ),
     );
   }
+
+  int _trayTab = 0;
+
+  void _applyAiReply() {
+    final lang = SettingsStore.instance.state.value.appLanguage;
+    String incoming = '';
+    for (final m in _messages.reversed) {
+      if (!m.isMe) {
+        incoming = m.text;
+        break;
+      }
+    }
+    final reply = AppCopy.smartReplyForMessage(incoming, lang);
+    _inputController.text = reply;
+    _inputController.selection = TextSelection.fromPosition(
+      TextPosition(offset: reply.length),
+    );
+    setState(() {});
+  }
+
+  double _chatMessageFontSize(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return 15;
+    final hasText = RegExp(r'[A-Za-z0-9\u1200-\u137F]').hasMatch(trimmed);
+    if (hasText) return 15;
+    final count = trimmed.runes.where((r) => r > 0x2000).length;
+    if (count <= 1) return 42;
+    if (count <= 4) return 30;
+    return 24;
+  }
+
+  Widget _buildWhatsAppTray() {
+    const emojiItems = [
+      '😊', '😂', '🥰', '😍', '😘', '😉', '😎', '🤩',
+      '🥺', '🙏', '👏', '🔥', '❤️', '💕', '💖', '🌹',
+      '💐', '💍', '☕', '🕊️', '🇪🇹', '🤝', '✨', '💯',
+      '👍', '🙌', '🎉', '🥂', '🎶', '💃', '🕺', '🌟',
+      '😌', '😁', '🤗', '🤭', '😇', '🫶', '💌', '🌺',
+      '🍯', '🍰', '🍫', '🎁', '💎', '👑', '🌙', '☀️',
+    ];
+    const stickerItems = [
+      '❤️', '🔥', '🕊️', '☕', '🌹', '💍',
+      '😍', '😂', '🥰', '👏', '💯', '🎉',
+      '🇪🇹', '🤝', '✨', '💐', '🥂', '🙏',
+      '🫶', '💌', '👑', '💎', '🌺', '🎶',
+    ];
+    final allTemplates = <String>[
+      ...AppCopy.amharicSweetTemplates(fromMan: true),
+      ...AppCopy.amharicSweetTemplates(fromMan: false),
+      'Akkam! Nagaa keessanii?',
+      'Akkam jirta? Fayyaa keetii?',
+      'Yeroo bunaatti wal arginaa?',
+      'Buna dhugnaa?',
+      'Nyaata nyaattanii?',
+      'Manaa fi maatii akkam?',
+      'Biyya alaatti akkam jira?',
+      'Hey! How is your day going?',
+      'Would love to grab coffee sometime!',
+      'Great matching with you!',
+    ];
+
+    return Container(
+      height: 260,
+      decoration: BoxDecoration(
+        color: _bgPlum,
+        border: Border(
+          top: BorderSide(color: _champagneGold.withValues(alpha: 0.25)),
+        ),
+      ),
+      child: Column(
+        children: [
+          Expanded(
+            child: _trayTab == 0
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      children: [
+                        _buildOromoCultureStrip(),
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: emojiItems.map((e) {
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () {
+                                  final t = _inputController.text;
+                                  _inputController.text = '$t$e';
+                                  _inputController.selection =
+                                      TextSelection.collapsed(
+                                    offset: _inputController.text.length,
+                                  );
+                                },
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: _surfacePlum,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    e,
+                                    style: const TextStyle(fontSize: 26),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : _trayTab == 1
+                    ? SingleChildScrollView(
+                        padding: const EdgeInsets.all(10),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: allTemplates.map((phrase) {
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () {
+                                _inputController.text = phrase;
+                                _inputController.selection =
+                                    TextSelection.collapsed(
+                                  offset: _inputController.text.length,
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _surfacePlum,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: _champagneGold.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  phrase,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: stickerItems.map((s) {
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () => _sendText(s),
+                                  child: Container(
+                                    width: 56,
+                                    height: 56,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: _surfacePlum,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: _champagneGold.withValues(
+                                          alpha: 0.25,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      s,
+                                      style: const TextStyle(fontSize: 30),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: _openGiftSheet,
+                              icon: const Icon(
+                                Icons.card_giftcard,
+                                color: _champagneGold,
+                                size: 18,
+                              ),
+                              label: const Text(
+                                'Send a Gift',
+                                style: TextStyle(color: _champagneGold),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(
+                                  color: _champagneGold.withValues(alpha: 0.5),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+          ),
+          Container(
+            height: 44,
+            color: _surfacePlum,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Emojis',
+                  icon: Icon(
+                    Icons.emoji_emotions_outlined,
+                    color: _trayTab == 0 ? _champagneGold : Colors.white54,
+                  ),
+                  onPressed: () => setState(() => _trayTab = 0),
+                ),
+                IconButton(
+                  tooltip: 'Templates',
+                  icon: Icon(
+                    Icons.quickreply_outlined,
+                    color: _trayTab == 1 ? _champagneGold : Colors.white54,
+                  ),
+                  onPressed: () => setState(() => _trayTab = 1),
+                ),
+                IconButton(
+                  tooltip: 'Stickers & Gifts',
+                  icon: Icon(
+                    Icons.card_giftcard_outlined,
+                    color: _trayTab == 2 ? _champagneGold : Colors.white54,
+                  ),
+                  onPressed: () => setState(() => _trayTab = 2),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Backspace',
+                  icon: const Icon(
+                    Icons.backspace_outlined,
+                    color: Colors.white70,
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    final t = _inputController.text;
+                    if (t.isNotEmpty) {
+                      final chars = t.runes.toList();
+                      chars.removeLast();
+                      _inputController.text = String.fromCharCodes(chars);
+                      _inputController.selection = TextSelection.collapsed(
+                        offset: _inputController.text.length,
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
 }
 class _SafeMemberAvatar extends StatelessWidget {
   const _SafeMemberAvatar({

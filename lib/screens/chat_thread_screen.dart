@@ -417,6 +417,9 @@ List<dynamic> _messages = const [];
                       ),
                       Expanded(
                         child: TextField(
+                          keyboardType: TextInputType.multiline,
+                          minLines: 1,
+                          maxLines: 5,
                           controller: _controller,
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => _send(),
