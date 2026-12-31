@@ -335,8 +335,9 @@ Widget _card(List<Widget> children) {
               ),
               style: const TextStyle(color: _muted),
             ),
-            trailing: DropdownButton<MessagePermission>(
-              value: s.whoCanMessage,
+            trailing: SizedBox(width: 155, child: DropdownButton<MessagePermission>(
+                    isExpanded: true,
+                    value: s.whoCanMessage,
               dropdownColor: _cardBg,
               items: MessagePermission.values
                   .map(
@@ -354,7 +355,7 @@ Widget _card(List<Widget> children) {
             onChanged: (v) => SettingsStore.instance.update(
               (c) => c.copyWith(whoCanMessage: v ?? c.whoCanMessage),
             ),
-          ),
+          )),
               ),
         ]),
 
