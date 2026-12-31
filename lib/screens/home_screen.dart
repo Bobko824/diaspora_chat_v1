@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'chat_screen.dart';
 import 'settings_screen.dart';
 import '../services/settings_store.dart';
@@ -26,6 +26,23 @@ class HabeshaHomeScreen extends StatefulWidget {
 }
 
 class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
+  String _localizedFilterLabel(String filter) {
+    final lang = SettingsStore.instance.state.value.appLanguage;
+    switch (filter) {
+      case 'All':
+        return AppCopy.t(lang, 'filterAll', 'All');
+      case 'Ethiopia':
+        return AppCopy.t(lang, 'filterEthiopia', 'Ethiopia');
+      case 'Canada':
+        return AppCopy.t(lang, 'filterCanada', 'Canada');
+      case 'USA':
+        return AppCopy.t(lang, 'filterUSA', 'USA');
+      case 'Live':
+        return AppCopy.t(lang, 'filterLive', 'Live');
+      default:
+        return filter;
+    }
+  }
   static const Color _bgPlum = Color(0xFF1A0B1E);
   static const Color _surfacePlum = Color(0xFF28122E);
   static const Color _cardPlum = Color(0xFF34183C);
@@ -44,6 +61,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
       interests: ['Buna', 'Art', 'Music', 'Travel'],
       isMale: false,
       isOnline: true,
+      assetPath: 'assets/images/ethiopian_farm_couple_vertical.jpg',
     ),
     HabeshaChatMember(
       id: 'dawit_29',
@@ -55,6 +73,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
       interests: ['Design', 'Running', 'Podcasts'],
       isMale: true,
       isOnline: true,
+      assetPath: 'assets/images/male_portrait_dawit.jpg',
     ),
     HabeshaChatMember(
       id: 'hana_24',
@@ -66,6 +85,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
       interests: ['Cinema', 'Food', 'Photography'],
       isMale: false,
       isOnline: true,
+      assetPath: 'assets/images/Gemini_Generated_Image_31bf7e1447abb683.jpeg',
     ),
     HabeshaChatMember(
       id: 'yonas_31',
@@ -77,6 +97,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
       interests: ['Ethio-Jazz', 'Tech', 'Hiking'],
       isMale: true,
       isOnline: false,
+      assetPath: 'assets/images/Gemini_Generated_Image_2c0f6fb65e59f15c.jpeg',
     ),
     HabeshaChatMember(
       id: 'meron_27',
@@ -88,6 +109,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
       interests: ['Reading', 'Culture', 'Coffee'],
       isMale: false,
       isOnline: true,
+      assetPath: 'assets/images/Gemini_Generated_Image_e3d862f7744c8369.jpeg',
     ),
     HabeshaChatMember(
       id: 'samrawit_25',
@@ -99,6 +121,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
       interests: ['Baking', 'Fitness', 'Travel'],
       isMale: false,
       isOnline: false,
+      assetPath: 'assets/images/Gemini_Generated_Image_e9f74d42dddbce39.jpeg',
     ),
     HabeshaChatMember(
       id: 'abel_28',
@@ -110,6 +133,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
       interests: ['Photography', 'Live Rooms', 'Nature'],
       isMale: true,
       isOnline: true,
+      assetPath: 'assets/images/male_portrait_abel.jpg',
     ),
     HabeshaChatMember(
       id: 'nahom_30',
@@ -121,6 +145,7 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
       interests: ['Football', 'Community', 'History'],
       isMale: true,
       isOnline: false,
+      assetPath: 'assets/images/male_portrait_nahom.jpg',
     ),
   ];
 
@@ -312,53 +337,47 @@ Offset _avatarOffset = const Offset(16, 84);
                       PopupMenuItem(
                         value: 'save',
                         child: Text(
-                          _savedIds.contains(member.id) ? 'Unsave' : 'Save',
+                          AppCopy.t(SettingsStore.instance.state.value.appLanguage, _savedIds.contains(member.id) ? 'menu_unsave' : 'menu_save'),
                         ),
                       ),
                       PopupMenuItem(
                         value: 'contact',
                         child: Text(
                           _contactIds.contains(member.id)
-                              ? 'In Contacts'
-                              : 'Add Contact',
+                              ? AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_in_contacts', 'In Contacts')
+                              : AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_add_contact', 'Add Contact'),
                         ),
                       ),
                       PopupMenuItem(
                         value: 'follow',
                         child: Text(
                           _followedIds.contains(member.id)
-                              ? 'Following'
-                              : 'Follow',
+                              ? AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_following', 'Following')
+                              : AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_follow', 'Follow'),
                         ),
                       ),
                       PopupMenuItem<String>(
               value: 'mute',
               child: Text(
-                _mutedIds.contains(member.id) ? 'Unmute' : 'Mute',
+                AppCopy.t(SettingsStore.instance.state.value.appLanguage, _mutedIds.contains(member.id) ? 'menu_unmute' : 'menu_mute'),
                 style: const TextStyle(color: Colors.white),
               ),
             ),
                       const PopupMenuDivider(),
-                      const PopupMenuItem(value: 'about', child: Text('About')),
-                      const PopupMenuItem(value: 'gallery', child: Text('Gallery')),
-                      const PopupMenuItem(value: 'link', child: Text('Copy Link')),
-                      const PopupMenuItem(
-                        value: 'group',
-                        child: Text('Create Group'),
-                      ),
-                      const PopupMenuItem(
-                        value: 'search',
-                        child: Text('Search City'),
-                      ),
+                      PopupMenuItem(value: 'about', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_about', 'About'))),
+                      PopupMenuItem(value: 'gallery', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_gallery', 'Gallery'))),
+                      PopupMenuItem(value: 'link', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_copy_link', 'Copy Link'))),
+                      PopupMenuItem(value: 'group', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_create_group', 'Create Group'))),
+                      PopupMenuItem(value: 'search', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_search_city', 'Search City'))),
                       const PopupMenuDivider(),
-                      const PopupMenuItem(value: 'report', child: Text('Report')),
+                      PopupMenuItem(value: 'report', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_report', 'Report'))),
                       PopupMenuItem(
                         value: 'block',
                         child: Text(
-                          _blockedIds.contains(member.id) ? 'Unblock' : 'Block',
+                          AppCopy.t(SettingsStore.instance.state.value.appLanguage, _blockedIds.contains(member.id) ? 'menu_unblock' : 'menu_block'),
                         ),
                       ),
-                      const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      PopupMenuItem(value: 'delete', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_delete', 'Delete'))),
                     ],
                   ),
                 ],
@@ -457,7 +476,7 @@ Offset _avatarOffset = const Offset(16, 84);
                         _sendQuickGift(member);
                       },
                       icon: const Icon(Icons.card_giftcard, size: 17),
-                      label: const Text('Gift'),
+                      label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'gift', 'Gift')),
                       ),
         ),
         const SizedBox(width: 10),
@@ -470,7 +489,7 @@ Offset _avatarOffset = const Offset(16, 84);
             ),
             onPressed: () => _openConnectChooser(sheetContext, member),
             icon: const Icon(Icons.call, size: 17),
-            label: const Text('Call'),
+            label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'call', 'Call')),
                     ),
                   ),
                 ],
@@ -515,7 +534,7 @@ Future<void> _openConnectChooser(
                 tileColor: _surfacePlum,
                 splashColor: _champagneGold.withValues(alpha: 0.16),
                 leading: const Icon(Icons.chat_bubble_outline, color: _champagneGold),
-                title: const Text('Message', style: TextStyle(color: Colors.white)),
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'action_message', 'Message'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
   Navigator.of(chooserContext).pop();
   if (!mounted) return;
@@ -530,7 +549,7 @@ Future<void> _openConnectChooser(
                 tileColor: _surfacePlum,
                 splashColor: _champagneGold.withValues(alpha: 0.16),
                 leading: const Icon(Icons.call, color: _champagneGold),
-                title: const Text('Voice Call', style: TextStyle(color: Colors.white)),
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'voice_call', 'Voice Call'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
                   Navigator.of(chooserContext).pop();
                   _showToast('Starting voice call with ${member.name}');
@@ -540,7 +559,7 @@ Future<void> _openConnectChooser(
                 tileColor: _surfacePlum,
                 splashColor: _champagneGold.withValues(alpha: 0.16),
                 leading: const Icon(Icons.videocam, color: _champagneGold),
-                title: const Text('Video Call', style: TextStyle(color: Colors.white)),
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'video_call', 'Video Call'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
                   Navigator.of(chooserContext).pop();
                   _showToast('Starting video call with ${member.name}');
@@ -687,7 +706,7 @@ void _openMyProfileSheet() {
                 _openEditMyProfileDialog();
               },
               icon: const Icon(Icons.edit, size: 18),
-              label: const Text('Edit Photos or Bio'),
+              label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'edit_photos_bio', 'Edit Photos or Bio')),
             ),
           ),
         ],
@@ -705,8 +724,7 @@ Future<void> _openEditMyProfileDialog() async {
     context: context,
     builder: (dialogContext) => AlertDialog(
       backgroundColor: _surfacePlum,
-      title: const Text(
-        'Edit My Profile',
+      title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'edit_my_profile', 'Edit My Profile'),
         style: TextStyle(color: Colors.white),
       ),
       content: Column(
@@ -715,18 +733,18 @@ Future<void> _openEditMyProfileDialog() async {
           TextField(
             controller: nameCtrl,
             style: const TextStyle(color: Colors.white),
-            decoration: const InputDecoration(labelText: 'Name'),
+            decoration: InputDecoration(labelText: AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'label_name', 'Name')),
           ),
           TextField(
             controller: bioCtrl,
             style: const TextStyle(color: Colors.white),
-            decoration: const InputDecoration(labelText: 'Bio'),
+            decoration: InputDecoration(labelText: AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'label_bio', 'Bio')),
           ),
           TextField(
             controller: assetCtrl,
             style: const TextStyle(color: Colors.white),
-            decoration: const InputDecoration(
-              labelText: 'Avatar asset path (optional)',
+            decoration: InputDecoration(
+              labelText: AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'label_avatar_path', 'Avatar asset path (optional)'),
             ),
           ),
         ],
@@ -734,7 +752,7 @@ Future<void> _openEditMyProfileDialog() async {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Cancel'),
+          child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'cancel', 'Cancel')),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -752,7 +770,7 @@ Future<void> _openEditMyProfileDialog() async {
             Navigator.of(dialogContext).pop();
             _showToast('Updated profile');
           },
-          child: const Text('Save'),
+          child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_save', 'Save')),
         ),
       ],
     ),
@@ -956,7 +974,7 @@ Future<void> _openConnectChooserFromTab(HabeshaChatMember member) async {
                 tileColor: _surfacePlum,
                 splashColor: _champagneGold.withValues(alpha: 0.16),
                 leading: const Icon(Icons.chat_bubble_outline, color: _champagneGold),
-                title: const Text('Message', style: TextStyle(color: Colors.white)),
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'action_message', 'Message'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
                   Navigator.of(chooserContext).pop();
                   _showToast('Opening chat with ${member.name}');
@@ -966,7 +984,7 @@ Future<void> _openConnectChooserFromTab(HabeshaChatMember member) async {
                 tileColor: _surfacePlum,
                 splashColor: _champagneGold.withValues(alpha: 0.16),
                 leading: const Icon(Icons.call, color: _champagneGold),
-                title: const Text('Voice Call', style: TextStyle(color: Colors.white)),
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'voice_call', 'Voice Call'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
                   Navigator.of(chooserContext).pop();
                   _showToast('Starting voice call with ${member.name}');
@@ -976,7 +994,7 @@ Future<void> _openConnectChooserFromTab(HabeshaChatMember member) async {
                 tileColor: _surfacePlum,
                 splashColor: _champagneGold.withValues(alpha: 0.16),
                 leading: const Icon(Icons.videocam, color: _champagneGold),
-                title: const Text('Video Call', style: TextStyle(color: Colors.white)),
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'video_call', 'Video Call'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
                   Navigator.of(chooserContext).pop();
                   _showToast('Starting video call with ${member.name}');
@@ -1041,7 +1059,7 @@ Future<void> _openAboutSheet(HabeshaChatMember member) async {
               const SizedBox(height: 8),
               Text(member.bio, style: TextStyle(color: _textMuted, fontSize: 13)),
               const SizedBox(height: 14),
-              const Text('Likes', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'likes', 'Likes'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: likes.map((t) => Chip(label: Text(t))).toList()),
               const SizedBox(height: 12),
@@ -1049,7 +1067,7 @@ Future<void> _openAboutSheet(HabeshaChatMember member) async {
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: favoriteFoods.map((t) => Chip(label: Text(t))).toList()),
               const SizedBox(height: 12),
-              const Text('Dislikes', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'dislikes', 'Dislikes'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: dislikes.map((t) => Chip(label: Text(t))).toList()),
               const SizedBox(height: 16),
@@ -1128,7 +1146,7 @@ Future<void> _openGallerySheet(HabeshaChatMember member) async {
                   ),
                   const SizedBox(height: 12),
                   if (currentPhotos.isEmpty)
-                    Text('No gallery photos posted yet.', style: TextStyle(color: _textMuted))
+                    Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'no_gallery_photos', 'No gallery photos posted yet.'), style: TextStyle(color: _textMuted))
                   else
                     GridView.builder(
                       shrinkWrap: true,
@@ -1183,7 +1201,7 @@ Future<void> _openGallerySheet(HabeshaChatMember member) async {
                             setSheetState(() {});
                           },
                           icon: const Icon(Icons.add_photo_alternate),
-                          label: const Text('Add Photo'),
+                          label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'add_photo', 'Add Photo')),
                         ),
                         OutlinedButton.icon(
                           onPressed: () {
@@ -1195,7 +1213,7 @@ Future<void> _openGallerySheet(HabeshaChatMember member) async {
                             }
                           },
                           icon: const Icon(Icons.account_circle),
-                          label: const Text('Set Profile Photo'),
+                          label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'set_profile_photo', 'Set Profile Photo')),
                         ),
                       ] else if (isContact) ...[
                         OutlinedButton.icon(
@@ -1208,7 +1226,7 @@ Future<void> _openGallerySheet(HabeshaChatMember member) async {
                             );
                           },
                           icon: const Icon(Icons.perm_contact_cal),
-                          label: const Text('Local Contact Photo'),
+                          label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'local_contact_photo', 'Local Contact Photo')),
                         ),
                       ],
                     ],
@@ -1243,47 +1261,6 @@ Future<void> _openGallerySheet(HabeshaChatMember member) async {
     ),
   ),
 ),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _champagneGold,
-                  foregroundColor: _bgPlum,
-                  visualDensity: VisualDensity.compact,
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: () => _showToast('Starting live room...'),
-                icon: const Icon(Icons.sensors, size: 16),
-               label: Text(
-        AppCopy.of(lang, 'goLive'),
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-      ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _surfacePlum,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: _champagneGold.withValues(alpha: 0.6),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.stars, size: 15, color: _champagneGold),
-                    const SizedBox(width: 4),
-                    Text(
-          '$_goldBalance ${AppCopy.of(lang, 'goldLabel')}',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
               PopupMenuButton<HabeshaChatLanguage>(
                 tooltip: 'Language',
                 color: _surfacePlum,
@@ -1404,6 +1381,51 @@ Align(
     ),
   ),
 ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _champagneGold,
+                  foregroundColor: _bgPlum,
+                  visualDensity: VisualDensity.compact,
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: () => _showToast('Starting live room...'),
+                icon: const Icon(Icons.sensors, size: 16),
+               label: Text(
+        AppCopy.of(lang, 'goLive'),
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+      ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: _surfacePlum,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: _champagneGold.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.stars, size: 15, color: _champagneGold),
+                    const SizedBox(width: 4),
+                    Text(
+          '$_goldBalance ${AppCopy.of(lang, 'goldLabel')}',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
           TextField(
             controller: _searchController,
@@ -1440,10 +1462,11 @@ Align(
             ),
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 36,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
+          Center(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
               children: _DiscoveryFilter.values.map((item) {
                 final selected = _filter == item;
                 final label = switch (item) {
@@ -1456,7 +1479,7 @@ Align(
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(label),
+                    label: Text(_localizedFilterLabel(label)),
                     selected: selected,
                     showCheckmark: false,
                     selectedColor: _champagneGold,
