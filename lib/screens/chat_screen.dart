@@ -1,7 +1,13 @@
+import 'voice_recorder_sheet.dart';
+import 'member_profile_screen.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'call_camera_screen.dart';
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import '../copy/app_copy.dart';
 import 'package:flutter/material.dart';
+import 'settings_screen.dart';
 
 import '../services/settings_store.dart';
 enum HabeshaChatLanguage {
@@ -51,7 +57,7 @@ class HabeshaChatMember {
   final String assetPath;
 }
 
-enum HabeshaMessageKind { text, voiceNote, gift }
+enum HabeshaMessageKind { text, voiceNote, gift, photo }
 
 class HabeshaChatMessage {
   const HabeshaChatMessage({
@@ -62,8 +68,10 @@ class HabeshaChatMessage {
     required this.kind,
     this.text = '',
     this.voiceDurationSec,
+    this.voiceFilePath,
     this.giftLabel,
     this.giftCostGold,
+    this.imagePath,
     this.isRead = false,
   });
 
@@ -74,8 +82,10 @@ class HabeshaChatMessage {
   final HabeshaMessageKind kind;
   final String text;
   final int? voiceDurationSec;
+  final String? voiceFilePath;
   final String? giftLabel;
   final int? giftCostGold;
+  final String? imagePath;
   final bool isRead;
 
   HabeshaChatMessage copyWith({bool? isRead}) {
@@ -89,6 +99,7 @@ class HabeshaChatMessage {
       voiceDurationSec: voiceDurationSec,
       giftLabel: giftLabel,
       giftCostGold: giftCostGold,
+      imagePath: imagePath,
       isRead: isRead ?? this.isRead,
     );
   }
@@ -183,6 +194,10 @@ class HabeshaGoldChatScreen extends StatefulWidget {
 }
 
 class _HabeshaGoldChatScreenState extends State<HabeshaGoldChatScreen> {
+  int _trayTab = 0;
+  String _chatWallpaperAsset = 'assets/images/Gemini_Generated_Image_e3d862f7744c8369.jpeg';
+  String? _customWallpaperFilePath;
+  double _chatWallpaperDim = 0.42;
   static const Color _bgPlum = Color(0xFF1A0B1E);
   static const Color _surfacePlum = Color(0xFF28122E);
   static const Color _bubbleReceived = Color(0xFF34183C);
@@ -355,12 +370,15 @@ void dispose() {
     _scrollToBottom();
   }
 
-  void _toggleVoiceNote() {
-    if (!_isRecordingVoice) {
-      setState(() => _isRecordingVoice = true);
-      return;
-    }
-
+  Future<void> _toggleVoiceNote() async {
+    final result = await showModalBottomSheet<VoiceNoteResult>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (_) => const HabeshaVoiceRecorderSheet(),
+    );
+    if (result == null || !mounted) return;
     setState(() {
       _isRecordingVoice = false;
       _msgSeq += 1;
@@ -371,7 +389,8 @@ void dispose() {
           isMe: true,
           timestampLabel: _nowLabel(),
           kind: HabeshaMessageKind.voiceNote,
-          voiceDurationSec: 6,
+          voiceDurationSec: result.durationSec,
+          voiceFilePath: result.filePath,
           isRead: false,
         ),
       );
@@ -552,130 +571,12 @@ setState(() {
       widget.onOpenProfile!(widget.member);
       return;
     }
-
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: _surfacePlum,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => HabeshaMemberProfileScreen(
+          member: widget.member,
+        ),
       ),
-      builder: (sheetContext) {
-        final member = widget.member;
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _SafeMemberAvatar(
-                  member: member,
-                  radius: 36,
-                  borderColor: _champagneGold,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  '${member.name}, ${member.age}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${member.city}, ${member.country}',
-                  style: const TextStyle(color: _goldBright, fontSize: 13),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  member.bio,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: _textMuted, fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.center,
-                  children: member.interests
-                      .map(
-                        (tag) => Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _bgPlum,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: _champagneGold.withValues(alpha: 0.35),
-                            ),
-                          ),
-                          child: Text(
-                            tag,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _goldBright,
-                          side: const BorderSide(color: _champagneGold),
-                          shape: const StadiumBorder(),
-                        ),
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          widget.onVoiceCall?.call(member);
-                        },
-                        icon: const Icon(Icons.call, size: 18),
-                        label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'call', 'Call')),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _champagneGold,
-                          foregroundColor: _bgPlum,
-                          shape: const StadiumBorder(),
-                        ),
-                        onPressed: () => Navigator.of(sheetContext).pop(),
-                        icon: const Icon(Icons.chat_bubble, size: 18),
-                        label: const Text('Chat'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _goldBright,
-                          side: const BorderSide(color: _champagneGold),
-                          shape: const StadiumBorder(),
-                        ),
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          _openGiftSheet();
-                        },
-                        icon: const Icon(Icons.card_giftcard, size: 18),
-                        label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'gift', 'Gift')),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -705,21 +606,37 @@ setState(() {
             fontWeight: isMe ? FontWeight.w500 : FontWeight.w400,
           ),
         );
+      case HabeshaMessageKind.photo:
+        content = ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: msg.imagePath != null && msg.imagePath!.isNotEmpty
+              ? (kIsWeb
+                  ? Image.network(
+                      msg.imagePath!,
+                      width: 220,
+                      height: 220,
+                      fit: BoxFit.cover,
+                    )
+                  : Image.file(
+                      File(msg.imagePath!),
+                      width: 220,
+                      height: 220,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Text(
+                        '📷 ${msg.text}',
+                        style: TextStyle(color: textColor, fontSize: 14),
+                      ),
+                    ))
+              : Text(
+                  '📷 ${msg.text}',
+                  style: TextStyle(color: textColor, fontSize: 14),
+                ),
+        );
       case HabeshaMessageKind.voiceNote:
-        content = Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.graphic_eq, color: textColor, size: 18),
-            const SizedBox(width: 6),
-            Text(
-              'Voice note (${msg.voiceDurationSec ?? 5}s)',
-              style: TextStyle(
-                color: textColor,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+        content = HabeshaVoiceNoteBubble(
+          durationSec: msg.voiceDurationSec ?? 5,
+          filePath: msg.voiceFilePath,
+          textColor: textColor,
         );
       case HabeshaMessageKind.gift:
         content = Row(
@@ -746,16 +663,16 @@ setState(() {
           maxWidth: MediaQuery.sizeOf(context).width * 0.76,
         ),
         margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: msg.kind == HabeshaMessageKind.photo ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: bubbleColor,
+          color: msg.kind == HabeshaMessageKind.photo ? Colors.transparent : bubbleColor,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
             bottomLeft: Radius.circular(isMe ? 16 : 4),
             bottomRight: Radius.circular(isMe ? 4 : 16),
           ),
-          border: isMe
+          border: (isMe || msg.kind == HabeshaMessageKind.photo)
               ? null
               : Border.all(color: _champagneGold.withValues(alpha: 0.22)),
         ),
@@ -790,60 +707,8 @@ setState(() {
   }
 
   Widget _buildOromoCultureStrip() {
-    return SizedBox(
-      height: 38,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        itemCount: kOromoCultureBadges.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final badge = kOromoCultureBadges[index];
-          return InkWell(
-            borderRadius: BorderRadius.circular(999),
-            onTap: () {
-              final current = _inputController.text.trim();
-              final next = current.isEmpty
-                  ? '${badge.emoji} ${badge.label}'
-                  : '$current ${badge.emoji}';
-              _inputController.text = next;
-              _inputController.selection = TextSelection.collapsed(
-                offset: _inputController.text.length,
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: Colors.white24),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: badge.colors.map((c) => Color(c)).toList(),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(badge.emoji, style: const TextStyle(fontSize: 13)),
-                  const SizedBox(width: 6),
-                  Text(
-                    badge.label,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      shadows: <Shadow>[Shadow(blurRadius: 4, color: Colors.black)],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  return const SizedBox.shrink();
+}
   PreferredSizeWidget _buildChatAppBar(BuildContext context) {
   const champagneGold = Color(0xFFE5C47B);
   const plumSurface = Color(0xFF1A081C);
@@ -963,15 +828,6 @@ setState(() {
       SizedBox(
         width: 48,
         height: 48,
-        child: IconButton(
-          tooltip: 'Camera',
-          icon: const Icon(Icons.photo_camera_outlined, color: Colors.white),
-          onPressed: _onCameraPressed,
-        ),
-      ),
-      SizedBox(
-        width: 48,
-        height: 48,
         child: PopupMenuButton<_ChatMenuAction>(
           tooltip: 'More options',
           color: const Color(0xFF28102B),
@@ -997,29 +853,61 @@ setState(() {
     ],
   );
 }
-void _startVoiceCall() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Starting voice call with ${widget.member.name}...')),
+  void _startVoiceCall() {
+    CallAndCameraScreen.open(
+      context,
+      contactName: widget.member.name,
+      mode: ActiveCallMode.audio,
     );
   }
 
   void _startVideoCall() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Starting video call with ${widget.member.name}...')),
+    CallAndCameraScreen.open(
+      context,
+      contactName: widget.member.name,
+      mode: ActiveCallMode.video,
     );
   }
-
   Future<void> _onCameraPressed() async {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Camera capture is not wired yet.')),
+    final CapturedMediaResult? result = await CallAndCameraScreen.open(
+      context,
+      contactName: widget.member.name,
+      mode: ActiveCallMode.cameraOnly,
+      returnCaptureToCaller: true,
     );
+    if (result != null && mounted) {
+      if (result.isVideo) {
+        _sendText('🎥 Video: ${result.file.name}');
+      } else {
+        setState(() {
+          _msgSeq += 1;
+          _messages.add(
+            HabeshaChatMessage(
+              id: 'msg_$_msgSeq',
+              senderId: 'me',
+              isMe: true,
+              timestampLabel: _nowLabel(),
+              kind: HabeshaMessageKind.photo,
+              text: result.file.name,
+              imagePath: result.file.path,
+              isRead: false,
+            ),
+          );
+          _showQuickReplies = false;
+        });
+      }
+    }
   }
 
   Future<void> _onChatMenuSelected(_ChatMenuAction action) async {
     switch (action) {
       case _ChatMenuAction.settings:
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+        );
         break;
       case _ChatMenuAction.wallpaperAndMedia:
+        _openChatWallpaperSheet();
         break;
       case _ChatMenuAction.searchInChat:
         setState(() => _isSearchingChat = true);
@@ -1068,10 +956,14 @@ void _startVoiceCall() {
     return Directionality(
       textDirection:
           widget.language.isRtl ? TextDirection.rtl : TextDirection.ltr,
-      child: Scaffold(
-        backgroundColor: _bgPlum,
-        appBar: _buildChatAppBar(context),
-        body: Column(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _buildChatWallpaperBackground(),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: _buildChatAppBar(context),
+            body: Column(
           children: [
             Expanded(
               child: ListView.builder(
@@ -1088,80 +980,360 @@ void _startVoiceCall() {
           ],
         ),
       ),
+        ],
+      ),
     );
   }
-Widget _buildComposer() {
-    return Container(
-      color: _surfacePlum,
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                  tooltip: 'Emoji & Templates',
-                  icon: Icon(
-                    _showQuickReplies
-                        ? Icons.keyboard_alt_outlined
-                        : Icons.emoji_emotions_outlined,
-                    color: _champagneGold,
-                  ),
-                  onPressed: () {
-                    setState(() => _showQuickReplies = !_showQuickReplies);
-                    if (_showQuickReplies) FocusScope.of(context).unfocus();
-                  },
+  Widget _buildChatWallpaperBackground() {
+    Widget imageLayer;
+    if (_customWallpaperFilePath != null && File(_customWallpaperFilePath!).existsSync()) {
+      imageLayer = Image.file(
+        File(_customWallpaperFilePath!),
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+      );
+    } else if (_chatWallpaperAsset.isNotEmpty) {
+      imageLayer = Image.asset(
+        _chatWallpaperAsset,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (_, _, _) => Container(color: _bgPlum),
+      );
+    } else {
+      imageLayer = Container(color: _bgPlum);
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Container(color: _bgPlum),
+        imageLayer,
+        Container(color: _bgPlum.withValues(alpha: _chatWallpaperDim)),
+      ],
+    );
+  }
+
+  Future<void> _openChatWallpaperSheet() async {
+    final presets = [
+      {'label': 'Habesha Lady', 'path': 'assets/images/Gemini_Generated_Image_e3d862f7744c8369.jpeg'},
+      {'label': 'Portrait II', 'path': 'assets/images/Gemini_Generated_Image_2c0f6fb65e59f15c.jpeg'},
+      {'label': 'Portrait III', 'path': 'assets/images/Gemini_Generated_Image_31bf7e1447abb683.jpeg'},
+      {'label': 'Portrait IV', 'path': 'assets/images/Gemini_Generated_Image_6f96962cf5f64fb7.jpeg'},
+      {'label': 'Portrait V', 'path': 'assets/images/Gemini_Generated_Image_e9f74d42dddbce39.jpeg'},
+      {'label': 'Coffee Ceremony', 'path': 'assets/images/coffee ceremony.jpeg'},
+      {'label': 'Highlands', 'path': 'assets/images/ethiopian_farm_couple_vertical.jpg'},
+      {'label': 'Classic', 'path': 'assets/icon/86e08bf9-5891-40d5-88c9-99772da8e2af.png'},
+    ];
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _surfacePlum,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.wallpaper, color: _champagneGold, size: 20),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Chat Wallpaper',
+                            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () async {
+                            final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+                            if (picked != null && mounted) {
+                              setState(() => _customWallpaperFilePath = picked.path);
+                              setSheetState(() {});
+                            }
+                          },
+                          icon: const Icon(Icons.folder_open, color: _champagneGold, size: 18),
+                          label: const Text('Choose Photo', style: TextStyle(color: _champagneGold)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 112,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: presets.length + 1,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (_, idx) {
+                          if (idx == presets.length) {
+                            final isSolid = _customWallpaperFilePath == null && _chatWallpaperAsset.isEmpty;
+                            return GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _customWallpaperFilePath = null;
+                                  _chatWallpaperAsset = '';
+                                });
+                                setSheetState(() {});
+                              },
+                              child: Container(
+                                width: 78,
+                                decoration: BoxDecoration(
+                                  color: _bgPlum,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSolid ? _champagneGold : Colors.white24,
+                                    width: isSolid ? 2.2 : 1,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: const Text('Solid\nPlum', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 12)),
+                              ),
+                            );
+                          }
+                          final item = presets[idx];
+                          final path = item['path']!;
+                          final selected = _customWallpaperFilePath == null && _chatWallpaperAsset == path;
+                          return GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _customWallpaperFilePath = null;
+                                _chatWallpaperAsset = path;
+                              });
+                              setSheetState(() {});
+                            },
+                            child: Container(
+                              width: 78,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: selected ? _champagneGold : Colors.white24,
+                                  width: selected ? 2.4 : 1,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.asset(path, fit: BoxFit.cover),
+                                    Align(
+                                      alignment: Alignment.bottomCenter,
+                                      child: Container(
+                                        width: double.infinity,
+                                        color: Colors.black54,
+                                        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
+                                        child: Text(
+                                          item['label']!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(color: Colors.white, fontSize: 10),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Text('Dimness', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                        Expanded(
+                          child: Slider(
+                            value: _chatWallpaperDim,
+                            min: 0.10,
+                            max: 0.85,
+                            activeColor: _champagneGold,
+                            onChanged: (v) {
+                              setState(() => _chatWallpaperDim = v);
+                              setSheetState(() {});
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                  Expanded(
-                    child: TextField(
-                      keyboardType: TextInputType.multiline,
-                      minLines: 1,
-                      maxLines: 5,
-                      controller: _inputController,
-                      onSubmitted: _sendText,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _openAttachmentSheet() async {
+    final picker = ImagePicker();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _surfacePlum,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        Widget tile(IconData icon, String label, Color bg, VoidCallback onTap) {
+          return InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              Navigator.pop(sheetCtx);
+              onTap();
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(radius: 25, backgroundColor: bg, child: Icon(icon, color: Colors.white, size: 23)),
+                  const SizedBox(height: 6),
+                  Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                ],
+              ),
+            ),
+          );
+        }
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                tile(Icons.insert_drive_file, 'Document', const Color(0xFF5F66CD), () async {
+                  final XFile? file = await picker.pickMedia();
+                  if (file != null && mounted) {
+                    _sendText('📎 File: ${file.name}');
+                  }
+                }),
+                tile(Icons.camera_alt, 'Camera', const Color(0xFFD3396D), () {
+                  _onCameraPressed();
+                }),
+                tile(Icons.photo, 'Gallery', const Color(0xFFAC44CF), () async {
+                  final XFile? img = await picker.pickImage(source: ImageSource.gallery);
+                  if (img != null && mounted) {
+                    _sendText('🖼️ Photo: ${img.name}');
+                  }
+                }),
+                tile(Icons.videocam, 'Video', const Color(0xFFE55934), () async {
+                  final XFile? vid = await picker.pickVideo(source: ImageSource.gallery);
+                  if (vid != null && mounted) {
+                    _sendText('🎬 Video: ${vid.name}');
+                  }
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildComposer() {
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            color: Colors.transparent,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: _surfacePlum.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: _champagneGold.withValues(alpha: 0.35)),
+                      boxShadow: const [
+                        BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Emoji & stickers',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(_showQuickReplies ? Icons.keyboard : Icons.emoji_emotions_outlined, color: _champagneGold),
+                          onPressed: () => setState(() => _showQuickReplies = !_showQuickReplies),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _inputController,
+                            keyboardType: TextInputType.multiline,
+                            minLines: 1,
+                            maxLines: 5,
+                            style: const TextStyle(color: Colors.white, fontSize: 15),
+                            decoration: const InputDecoration(
+                              hintText: 'Message',
+                              hintStyle: TextStyle(color: Colors.white54),
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 11),
+                            ),
+                            onSubmitted: (value) => _sendText(value),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Attach file or photo',
+                          visualDensity: VisualDensity.compact,
+                          icon: Transform.rotate(
+                            angle: 0.7,
+                            child: const Icon(Icons.attach_file, color: _champagneGold, size: 21),
+                          ),
+                          onPressed: _openAttachmentSheet,
+                        ),
+                        IconButton(
+                          tooltip: 'Smart reply',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.auto_awesome, color: _champagneGold, size: 20),
+                          onPressed: _applyAiReply,
+                        ),
+                      ],
                     ),
                   ),
-                  IconButton(tooltip: 'Send Photo or Video', onPressed: _openMediaPickerSheet, icon: const Icon(Icons.camera_alt_outlined, color: _champagneGold)),
-          IconButton(
-                  tooltip: 'AI Reply',
-                  onPressed: _applyAiReply,
-                  icon: Icon(Icons.auto_awesome, color: _champagneGold),
                 ),
+                const SizedBox(width: 6),
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _inputController,
                   builder: (context, value, _) {
                     final hasText = value.text.trim().isNotEmpty;
                     return SizedBox(
-                      width: 40,
-                      height: 40,
+                      width: 48,
+                      height: 48,
                       child: FilledButton(
                         style: FilledButton.styleFrom(
                           padding: EdgeInsets.zero,
                           backgroundColor: _champagneGold,
                           foregroundColor: _bgPlum,
+                          elevation: 2,
                           shape: const CircleBorder(),
                         ),
                         onPressed: hasText ? () => _sendText(_inputController.text) : _toggleVoiceNote,
-                        child: Icon(hasText ? Icons.send : Icons.mic, size: 18),
+                        child: Icon(hasText ? Icons.send : Icons.mic, size: 20),
                       ),
                     );
                   },
                 ),
-                ],
-              ),
+              ],
             ),
+          ),
           if (_showQuickReplies) _buildWhatsAppTray(),
-          ],
-        ),
+        ],
       ),
     );
   }
-
-  int _trayTab = 0;
-
   void _applyAiReply() {
     final lang = SettingsStore.instance.state.value.appLanguage;
     String incoming = '';
@@ -1215,6 +1387,23 @@ Widget _buildComposer() {
       'Nyaata nyaattanii?',
       'Manaa fi maatii akkam?',
       'Biyya alaatti akkam jira?',
+          'Sin jaalladha ❤️',
+          'Baay\'een si yaada 💭',
+          'Ati bareedduu dha ✨',
+          'Ati bareedaa dha ✨',
+          'Giiftii koo 👑',
+          'Mootii koo 👑',
+          'Shaggee koo 🌹',
+          'Goota koo 💪❤️',
+          'Kolfi kee baay\'ee nama gammachiisa 😊',
+          'Si wajjin haasa\'uun natti tola 💬',
+          'Onnee koo keessa jirta ❤️',
+          'Ati naaf adda dha 🌟',
+          'Qalbii koo boojite 💘',
+          'Buna waliin dhugnaa? ☕',
+          'Wal arguu keenyaaf baay\'een gammade 🤝',
+          'Guyyaa gaarii siif haa ta\'u ☀️',
+          'Halkan gaarii, abjuu gaarii 🌙',
       'Hey! How is your day going?',
       'Would love to grab coffee sometime!',
       'Great matching with you!',

@@ -1,7 +1,9 @@
+import 'call_camera_screen.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'chat_screen.dart';
+import 'member_profile_screen.dart';
 import 'settings_screen.dart';
 import '../services/settings_store.dart';
 import '../models/settings_state.dart';
@@ -153,7 +155,6 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
 
   final TextEditingController _searchController = TextEditingController();
   final Set<String> _favoriteIds = <String>{'selam_26', 'dawit_29'};
-   final Set<String> _savedIds = <String>{};
    final Set<String> _blockedIds = <String>{};
    final Set<String> _hiddenIds = <String>{};
   late int _goldBalance;
@@ -161,8 +162,6 @@ class _HabeshaHomeScreenState extends State<HabeshaHomeScreen> {
    static const String _currentUserId = 'me_owner';
   final Set<String> _contactIds = <String>{};
   final Set<String> _followedIds = <String>{};
-  final Set<String> _reportedIds = <String>{};
-  final Set<String> _mutedIds = <String>{};
   final Map<String, String> _globalAvatars = <String, String>{};
   final Map<String, List<String>> _memberGalleries = <String, List<String>>{};
   final Map<String, String> _localContactPhotos = <String, String>{};
@@ -184,6 +183,7 @@ String _myBio = 'Diaspora host & community builder.';
     'First community meetup recap (Archived)',
   ];
 String? _myAvatarPath;
+  final List<String> _myGalleryPaths = <String>[];
 bool _floatingAvatarEnabled = false;
 Offset _avatarOffset = const Offset(16, 84);
   @override
@@ -224,6 +224,8 @@ Offset _avatarOffset = const Offset(16, 84);
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Widget _buildChatsInboxTab() { final members = _members; return Material(type: MaterialType.transparency, child: ListView.separated(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), itemCount: members.length, separatorBuilder: (_, _) => Divider(color: _champagneGold.withValues(alpha: 0.14), height: 1), itemBuilder: (context, index) { final m = members[index]; return ListTile(contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6), leading: Stack(clipBehavior: Clip.none, children: [CircleAvatar(radius: 26, backgroundColor: _surfacePlum, backgroundImage: m.assetPath.isNotEmpty ? AssetImage(m.assetPath) : null, child: m.assetPath.isEmpty ? Text(m.name.isNotEmpty ? m.name[0] : '?', style: const TextStyle(color: _champagneGold)) : null), if (m.isOnline) Positioned(right: 0, bottom: 0, child: Container(width: 12, height: 12, decoration: BoxDecoration(color: const Color(0xFF35D07F), shape: BoxShape.circle, border: Border.all(color: _bgPlum, width: 2))))]), title: Text(m.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, shadows: [Shadow(blurRadius: 6, color: Colors.black87)])), subtitle: Text('${m.city}, ${m.country} - ${m.bio}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)), trailing: Icon(Icons.chevron_right, color: _champagneGold.withValues(alpha: 0.8)), onTap: () => _openChat(m)); })); }
+
   void _openChat(HabeshaChatMember member) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -247,272 +249,18 @@ Offset _avatarOffset = const Offset(16, 84);
 }
 
  Future<void> _openProfileSheet(HabeshaChatMember member) async {
-  final isFav = _favoriteIds.contains(member.id);
-  await showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: _surfacePlum,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
-    builder: (sheetContext) {
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-          child: SingleChildScrollView(child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      isFav ? Icons.favorite : Icons.favorite_border,
-                      color: _champagneGold,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        if (isFav) {
-                          _favoriteIds.remove(member.id);
-                        } else {
-                          _favoriteIds.add(member.id);
-                        }
-                      });
-                    },
-                  ),
-                  PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert, color: _champagneGold),
-                    color: _surfacePlum,
-                    onSelected: (value) async {
-                      if (value == 'save') {
-                        setState(() {
-                          if (_savedIds.contains(member.id)) {
-                            _savedIds.remove(member.id);
-                          } else {
-                            _savedIds.add(member.id);
-                          }
-                        });
-                      } else if (value == 'contact') {
-                        setState(() {
-                          if (_contactIds.contains(member.id)) {
-                            _contactIds.remove(member.id);
-                          } else {
-                            _contactIds.add(member.id);
-                          }
-                        });
-                      } else if (value == 'follow') {
-                        setState(() {
-                          if (_followedIds.contains(member.id)) {
-                            _followedIds.remove(member.id);
-                          } else {
-                            _followedIds.add(member.id);
-                          }
-                        });
-                        } else if (value == 'mute') {
-          final isMuted = _mutedIds.contains(member.id);
-          setState(() {
-            if (isMuted) {
-              _mutedIds.remove(member.id);
-            } else {
-              _mutedIds.add(member.id);
-            }
-          });
-          _showToast(isMuted ? 'Unmuted ${member.name}' : 'Muted ${member.name}');
-                      } else if (value == 'about') {
-                        Navigator.of(sheetContext).pop();
-                        await _openAboutSheet(member);
-                      } else if (value == 'gallery') {
-                        Navigator.of(sheetContext).pop();
-                        await _openGallerySheet(member);
-                      } else if (value == 'link') {
-                        // Copy profile link handler
-                      } else if (value == 'group') {
-                        // Create group handler
-                        } else if (value == 'search') {
-  // Search city handler
-} else if (value == 'report') {
-  setState(() => _reportedIds.add(member.id));
-  _showToast('Reported ${member.name}');
-} else if (value == 'block') {
-  setState(() {
-    if (_blockedIds.contains(member.id)) {
-      _blockedIds.remove(member.id);
-    } else {
-      _blockedIds.add(member.id);
-    }
-  });
-} else if (value == 'delete') {
-                        setState(() => _hiddenIds.add(member.id));
-                        Navigator.of(sheetContext).pop();
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: 'save',
-                        child: Text(
-                          AppCopy.t(SettingsStore.instance.state.value.appLanguage, _savedIds.contains(member.id) ? 'menu_unsave' : 'menu_save'),
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'contact',
-                        child: Text(
-                          _contactIds.contains(member.id)
-                              ? AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_in_contacts', 'In Contacts')
-                              : AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_add_contact', 'Add Contact'),
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'follow',
-                        child: Text(
-                          _followedIds.contains(member.id)
-                              ? AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_following', 'Following')
-                              : AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_follow', 'Follow'),
-                        ),
-                      ),
-                      PopupMenuItem<String>(
-              value: 'mute',
-              child: Text(
-                AppCopy.t(SettingsStore.instance.state.value.appLanguage, _mutedIds.contains(member.id) ? 'menu_unmute' : 'menu_mute'),
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
-                      const PopupMenuDivider(),
-                      PopupMenuItem(value: 'about', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_about', 'About'))),
-                      PopupMenuItem(value: 'gallery', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_gallery', 'Gallery'))),
-                      PopupMenuItem(value: 'link', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_copy_link', 'Copy Link'))),
-                      PopupMenuItem(value: 'group', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_create_group', 'Create Group'))),
-                      PopupMenuItem(value: 'search', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_search_city', 'Search City'))),
-                      const PopupMenuDivider(),
-                      PopupMenuItem(value: 'report', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_report', 'Report'))),
-                      PopupMenuItem(
-                        value: 'block',
-                        child: Text(
-                          AppCopy.t(SettingsStore.instance.state.value.appLanguage, _blockedIds.contains(member.id) ? 'menu_unblock' : 'menu_block'),
-                        ),
-                      ),
-                      PopupMenuItem(value: 'delete', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_delete', 'Delete'))),
-                    ],
-                  ),
-                ],
-              ),
-             GestureDetector(
-  onTap: () => _openPhotoZoomDialog(sheetContext, member),
-  child: Stack(
-    alignment: Alignment.bottomRight,
-    children: [
-      Hero(
-        tag: 'profile_portrait_${member.id}',
-        child: _MemberPortrait(
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (profileContext) => HabeshaMemberProfileScreen(
           member: member,
-          borderRadius: BorderRadius.circular(22),
-          height: 132,
-          width: 132,
+          onOpenChat: () {
+            Navigator.of(profileContext).pop();
+            _openChat(member);
+          },
         ),
       ),
-      Container(
-        margin: const EdgeInsets.all(6),
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: const Icon(
-          Icons.zoom_in,
-          size: 16,
-          color: _champagneGold,
-        ),
-      ),
-    ],
-  ),
-),
-              const SizedBox(height: 12),
-              Text(
-                '${member.name}, ${member.age}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                '${member.city}, ${member.country}',
-                style: const TextStyle(color: _goldBright, fontSize: 13),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                member.bio,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                alignment: WrapAlignment.center,
-                children: member.interests
-                    .map(
-                      (tag) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _bgPlum,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: _champagneGold.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: Text(
-                          tag,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _goldBright,
-                        side: const BorderSide(color: _champagneGold),
-                        shape: const StadiumBorder(),
-                      ),
-                      onPressed: () {
-                        Navigator.of(sheetContext).pop();
-                        _sendQuickGift(member);
-                      },
-                      icon: const Icon(Icons.card_giftcard, size: 17),
-                      label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'gift', 'Gift')),
-                      ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: _champagneGold,
-              foregroundColor: _bgPlum,
-              shape: const StadiumBorder(),
-            ),
-            onPressed: () => _openConnectChooser(sheetContext, member),
-            icon: const Icon(Icons.call, size: 17),
-            label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'call', 'Call')),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          )),
-        ),
-      );
-    },
-  );
-}
+    );
+  }
 
 Future<void> _openConnectChooser(
   BuildContext sheetContext,
@@ -564,7 +312,7 @@ Future<void> _openConnectChooser(
                 title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'voice_call', 'Voice Call'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
                   Navigator.of(chooserContext).pop();
-                  _showToast('Starting voice call with ${member.name}');
+                  CallAndCameraScreen.open(context, contactName: member.name, contactHandle: member.city, mode: ActiveCallMode.audio);
                 },
               ),
               ListTile(
@@ -574,7 +322,7 @@ Future<void> _openConnectChooser(
                 title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'video_call', 'Video Call'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
                   Navigator.of(chooserContext).pop();
-                  _showToast('Starting video call with ${member.name}');
+                  CallAndCameraScreen.open(context, contactName: member.name, contactHandle: member.city, mode: ActiveCallMode.video);
                 },
               ),
             ],
@@ -585,9 +333,10 @@ Future<void> _openConnectChooser(
   );
 }
 
-Widget _buildMyAvatarWidget({double size = 34, bool showMoveHint = false}) {
-  final photo = (_myAvatarPath != null && _myAvatarPath!.isNotEmpty) ? _myAvatarPath : 'assets/images/male_portrait_abel.jpg';
-  final Widget content = (photo != null && photo.isNotEmpty)
+Widget _buildMyAvatarWidget({double size = 34, bool showMoveHint = false, String? draftAvatarPath}) {
+  final effectiveAvatar = (draftAvatarPath != null && draftAvatarPath.isNotEmpty) ? draftAvatarPath : _myAvatarPath;
+    final photo = (effectiveAvatar != null && effectiveAvatar.isNotEmpty) ? effectiveAvatar : 'assets/images/male_portrait_abel.jpg';
+  final Widget content = photo.isNotEmpty
       ? (photo.startsWith('assets/')
           ? Image.asset(
               photo,
@@ -724,7 +473,7 @@ void _openMyProfileSheet() {
             radius: 38,
             backgroundColor: _bgPlum,
             backgroundImage:
-                _myAvatarPath != null ? AssetImage(_myAvatarPath!) : null,
+                _myAvatarPath != null ? (_myAvatarPath!.startsWith('assets/') ? AssetImage(_myAvatarPath!) as ImageProvider : FileImage(File(_myAvatarPath!))) : null,
             child: _myAvatarPath == null ? _buildMyInitials() : null,
           ),
           const SizedBox(height: 12),
@@ -780,17 +529,33 @@ void _openMyProfileSheet() {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
+        String? draftAvatarPath = _myAvatarPath;
+          final List<String> draftGalleryPaths = List<String>.from(_myGalleryPaths);
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
             Future<void> pickPhoto(ImageSource source) async {
               try {
-                final picked = await picker.pickImage(
+                if (source == ImageSource.camera) {
+          final res = await CallAndCameraScreen.open(
+            context,
+            contactName: 'My Profile',
+            contactHandle: 'Profile Photo',
+            mode: ActiveCallMode.cameraOnly,
+            returnCaptureToCaller: true,
+          );
+          if (res == null || !mounted) return;
+          setSheetState(() => draftAvatarPath = res.file.path);
+          setSheetState(() {});
+          _showToast('Profile photo updated');
+          return;
+        }
+        final picked = await picker.pickImage(
                   source: source,
                   maxWidth: 1080,
                   imageQuality: 85,
                 );
                 if (picked == null) return;
-                setState(() => _myAvatarPath = picked.path);
+                setSheetState(() => draftAvatarPath = picked.path);
                 setSheetState(() {});
                 _showToast('Profile photo updated');
               } catch (_) {
@@ -874,7 +639,9 @@ void _openMyProfileSheet() {
                             if (nameCtrl.text.trim().isNotEmpty) {
                               _myDisplayName = nameCtrl.text.trim();
                             }
-                            _myBio = bioCtrl.text.trim();
+                            _myAvatarPath = draftAvatarPath;
+                  _myGalleryPaths..clear()..addAll(draftGalleryPaths);
+                  _myBio = bioCtrl.text.trim();
                             _myPhone = phoneCtrl.text.trim();
                             _myEmail = emailCtrl.text.trim();
                           });
@@ -904,7 +671,7 @@ void _openMyProfileSheet() {
                             shape: BoxShape.circle,
                             border: Border.all(color: _champagneGold, width: 2),
                           ),
-                          child: _buildMyAvatarWidget(size: 92),
+                          child: _buildMyAvatarWidget(size: 92, draftAvatarPath: draftAvatarPath),
                         ),
                         Positioned(
                           right: -2,
@@ -958,7 +725,9 @@ void _openMyProfileSheet() {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  // Account Info Card (Phone, Email, Name, Bio)
+                  Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: _surfacePlum, borderRadius: BorderRadius.circular(16), border: Border.all(color: _champagneGold.withValues(alpha: 0.2))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [const Text('My Gallery', style: TextStyle(color: _champagneGold, fontSize: 13, fontWeight: FontWeight.w700)), const Spacer(), TextButton.icon(onPressed: () async { try { final picker = ImagePicker(); final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85); if (picked == null) return; setSheetState(() => draftGalleryPaths.add(picked.path)); } catch (_) {} }, icon: const Icon(Icons.add_photo_alternate_outlined, color: _champagneGold, size: 18), label: const Text('Add Photo', style: TextStyle(color: _champagneGold, fontSize: 13)))]), const SizedBox(height: 8), if (draftGalleryPaths.isEmpty) const Text('Only you can add or remove photos in your gallery.', style: TextStyle(color: Colors.white60, fontSize: 12)) else SizedBox(height: 84, child: ListView.separated(scrollDirection: Axis.horizontal, itemCount: draftGalleryPaths.length, separatorBuilder: (_, _) => const SizedBox(width: 8), itemBuilder: (context, idx) { final path = draftGalleryPaths[idx]; return Stack(children: [ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(path), width: 84, height: 84, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(width: 84, height: 84, color: _bgPlum, child: const Icon(Icons.broken_image, color: Colors.white54)))), Positioned(top: 4, right: 4, child: InkWell(onTap: () => setSheetState(() => draftGalleryPaths.removeAt(idx)), child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(color: Colors.black87, shape: BoxShape.circle), child: const Icon(Icons.close, size: 14, color: Colors.white))))]); }))])),
+          const SizedBox(height: 12),
+          // Account Info Card (Phone, Email, Name, Bio)
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -1318,7 +1087,7 @@ Future<void> _openConnectChooserFromTab(HabeshaChatMember member) async {
                 title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'voice_call', 'Voice Call'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
                   Navigator.of(chooserContext).pop();
-                  _showToast('Starting voice call with ${member.name}');
+                  CallAndCameraScreen.open(context, contactName: member.name, contactHandle: member.city, mode: ActiveCallMode.audio);
                 },
               ),
               ListTile(
@@ -1328,7 +1097,7 @@ Future<void> _openConnectChooserFromTab(HabeshaChatMember member) async {
                 title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'video_call', 'Video Call'), style: const TextStyle(color: Colors.white)),
                 onTap: () {
                   Navigator.of(chooserContext).pop();
-                  _showToast('Starting video call with ${member.name}');
+                  CallAndCameraScreen.open(context, contactName: member.name, contactHandle: member.city, mode: ActiveCallMode.video);
                 },
               ),
             ],
@@ -1861,6 +1630,34 @@ Align(
                         ),
                       ),
                     ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                if (_favoriteIds.contains(member.id)) {
+                                  _favoriteIds.remove(member.id);
+                                } else {
+                                  _favoriteIds.add(member.id);
+                                }
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: _bgPlum.withValues(alpha: 0.82),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: _champagneGold.withValues(alpha: 0.45)),
+                              ),
+                              child: Icon(
+                                _favoriteIds.contains(member.id) ? Icons.favorite : Icons.favorite_border,
+                                size: 16,
+                                color: _favoriteIds.contains(member.id) ? const Color(0xFFFF5A79) : _champagneGold,
+                              ),
+                            ),
+                          ),
+                        ),
                 ],
               ),
             ),
@@ -1915,12 +1712,12 @@ Align(
                 _MiniActionButton(
                   tooltip: 'Voice Call',
                   icon: Icons.call_outlined,
-                  onTap: () => _showToast('Voice call with ${member.name}'),
+                  onTap: () => CallAndCameraScreen.open(context, contactName: member.name, contactHandle: member.city, mode: ActiveCallMode.audio),
                 ),
                 _MiniActionButton(
                   tooltip: 'Video Call',
                   icon: Icons.videocam_outlined,
-                  onTap: () => _showToast('Video call with ${member.name}'),
+                  onTap: () => CallAndCameraScreen.open(context, contactName: member.name, contactHandle: member.city, mode: ActiveCallMode.video),
                 ),
               ],
             ),
@@ -1997,16 +1794,7 @@ Align(
     final body = switch (_navIndex) {
       0 => _buildDiscoveryTab(favoritesOnly: false),
       1 => _buildCallsPlaceholder(),
-      2 => HabeshaGoldChatScreen(
-  member: _members.first,
-  language: _language,
-  initialGoldBalance: _goldBalance,
-  onGoldChanged: (nextGold) => setState(() => _goldBalance = nextGold),
-  onBack: () {
-    if (!mounted) return;
-    setState(() => _navIndex = 0);
-  },
-),
+      2 => _buildChatsInboxTab(),
       3 => _buildDiscoveryTab(favoritesOnly: true),
       _ => _buildSettingsPlaceholder(),
     };
@@ -2020,7 +1808,7 @@ Align(
             Directionality(
               textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
               child: Scaffold(
-            backgroundColor: _bgPlum,
+            backgroundColor: Colors.transparent,
             body: SafeArea(bottom: false, child: body),
             bottomNavigationBar: NavigationBar(
               backgroundColor: _surfacePlum,
@@ -2095,14 +1883,16 @@ Align(
            );
   }
   Widget _buildCallsPlaceholder() {
-    return ListView.separated(
+    return Material(
+      type: MaterialType.transparency,
+      child: ListView.separated(
       padding: const EdgeInsets.all(14),
       itemCount: _members.length,
-      separatorBuilder: (_, _) => const Divider(color: Colors.white12),
+      separatorBuilder: (_, _) => const Divider(color: Colors.white10, height: 1),
       itemBuilder: (_, index) {
         final m = _members[index];
-       return ListTile(
-          tileColor: _surfacePlum,
+        return ListTile(
+          tileColor: Colors.transparent,
           splashColor: _champagneGold.withValues(alpha: 0.16),
           onTap: () => _openProfileSheet(m),
           leading: _MemberPortrait(
@@ -2113,11 +1903,19 @@ Align(
           ),
           title: Text(
             m.name,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              shadows: [Shadow(blurRadius: 6, color: Colors.black87)],
+            ),
           ),
           subtitle: Text(
             '${m.city}, ${m.country}',
-            style: const TextStyle(color: _textMuted, fontSize: 12),
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+              shadows: [Shadow(blurRadius: 6, color: Colors.black87)],
+            ),
           ),
           trailing: IconButton(
             icon: const Icon(Icons.call, color: _champagneGold),
@@ -2126,6 +1924,7 @@ Align(
           ),
         );
       },
+      ),
     );
   }
 

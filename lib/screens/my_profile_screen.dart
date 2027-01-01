@@ -1,3 +1,7 @@
+import 'call_camera_screen.dart';
+import 'dart:io';
+import '../services/settings_store.dart';
+import '../copy/app_copy.dart';
 import 'package:flutter/material.dart';
 
 class MyProfileScreen extends StatefulWidget {
@@ -29,6 +33,7 @@ class MyProfileScreen extends StatefulWidget {
 
 class _MyProfileScreenState extends State<MyProfileScreen> {
   Color _accent = const Color(0xFFE5C158);
+  String? _capturedPhotoPath;
   bool _sendHdMedia = true;
   bool _autoChat = true;
   bool _showAccountPrompt = true;
@@ -65,11 +70,11 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               onPressed: () {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('QR share payload copied.')),
+                  SnackBar(content: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'qr_copied', 'QR share payload copied.'))),
                 );
               },
               icon: const Icon(Icons.share),
-              label: const Text('Share QR'),
+              label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'share_qr', 'Share QR')),
             ),
           ],
         ),
@@ -88,17 +93,24 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.photo_camera),
-                title: const Text('Take photo'),
-                onTap: () {
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'take_photo', 'Take photo')),
+                onTap: () async {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Wire image_picker camera here.')),
+                  final res = await CallAndCameraScreen.open(
+                    context,
+                    contactName: _name,
+                    contactHandle: 'My Profile',
+                    mode: ActiveCallMode.cameraOnly,
+                    returnCaptureToCaller: true,
                   );
+                  if (res != null && mounted) {
+                    setState(() => _capturedPhotoPath = res.file.path);
+                  }
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.photo_library),
-                title: const Text('Choose from gallery'),
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'choose_from_gallery', 'Choose from gallery')),
                 onTap: () {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -107,7 +119,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 },
               ),
               SwitchListTile(
-                title: const Text('Upload in High Quality (HD)'),
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'upload_hd', 'Upload in High Quality (HD)')),
                 value: _sendHdMedia,
                 onChanged: (v) {
                   setSheetState(() => _sendHdMedia = v);
@@ -143,7 +155,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Edit Profile', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'edit_profile', 'Edit Profile'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
               TextField(controller: userCtrl, decoration: const InputDecoration(labelText: 'Username')),
@@ -151,7 +163,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               TextField(controller: bioCtrl, decoration: const InputDecoration(labelText: 'Bio'), maxLines: 2),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Auto-chat suggestions'),
+                title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'auto_chat_suggestions', 'Auto-chat suggestions')),
                 value: _autoChat,
                 onChanged: (v) => setState(() => _autoChat = v),
               ),
@@ -172,7 +184,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                   );
                   Navigator.pop(context);
                 },
-                child: const Text('Save'),
+                child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'menu_save', 'Save')),
               ),
             ],
           ),
@@ -215,23 +227,23 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           tooltip: 'QR / Desktop Link',
           onPressed: _openQrSheet,
         ),
-        title: const Text('My Profile'),
+        title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'my_profile', 'My Profile')),
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'color') {
                 setState(() {
-                  _accent = _accent == const Color(0xFFE5C158)
-                      ? const Color(0xFF7DD3FC)
-                      : const Color(0xFFE5C158);
+                  _accent = _accent == Color(0xFFE5C158)
+                      ? Color(0xFF7DD3FC)
+                      : Color(0xFFE5C158);
                 });
               } else if (value == 'username') {
                 _openEditSheet();
               }
             },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'color', child: Text('Change profile color')),
-              PopupMenuItem(value: 'username', child: Text('Edit username')),
+            itemBuilder: (context) => [
+              PopupMenuItem(value: 'color', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'change_profile_color', 'Change profile color'))),
+              PopupMenuItem(value: 'username', child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'edit_username', 'Edit username'))),
             ],
           ),
         ],
@@ -243,18 +255,18 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             Card(
               color: Colors.white.withValues(alpha: 0.06),
               child: ListTile(
-                title: Text('Confirm account: $_phone'),
-                subtitle: const Text('Is this your active account?'),
+                title: Text("${AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'confirm_account_prefix', 'Confirm account')}: $_phone"),
+                subtitle: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'is_active_account', 'Is this your active account?')),
                 trailing: Wrap(
                   spacing: 8,
                   children: [
                     TextButton(
                       onPressed: () => setState(() => _showAccountPrompt = false),
-                      child: const Text('Yes'),
+                      child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'yes', 'Yes')),
                     ),
                     TextButton(
                       onPressed: () => setState(() => _showAccountPrompt = false),
-                      child: const Text('No'),
+                      child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'no', 'No')),
                     ),
                   ],
                 ),
@@ -267,8 +279,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 CircleAvatar(
                   radius: 52,
                   backgroundColor: _accent,
-                  backgroundImage: widget.avatarAsset != null ? AssetImage(widget.avatarAsset!) : null,
-                  child: widget.avatarAsset == null
+                  backgroundImage: _capturedPhotoPath != null ? FileImage(File(_capturedPhotoPath!)) as ImageProvider : (widget.avatarAsset != null ? AssetImage(widget.avatarAsset!) : null),
+                  child: (_capturedPhotoPath == null && widget.avatarAsset == null)
                       ? Text(_name.isNotEmpty ? _name[0] : 'B', style: const TextStyle(fontSize: 32))
                       : null,
                 ),
@@ -295,12 +307,12 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           OutlinedButton.icon(
             onPressed: _openEditSheet,
             icon: const Icon(Icons.edit),
-            label: const Text('Edit Profile'),
+            label: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'edit_profile', 'Edit Profile')),
           ),
           const Divider(height: 28),
           ...[
             ('Account', Icons.person_outline),
-            ('Chat Settings', Icons.chat_bubble_outline),
+            (AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'chat_settings_short', 'Chat Settings'), Icons.chat_bubble_outline),
             ('Privacy', Icons.lock_outline),
             ('Security', Icons.verified_user_outlined),
             ('Notifications', Icons.notifications_none),
@@ -311,7 +323,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           ].map((item) => ListTile(leading: Icon(item.$2), title: Text(item.$1), onTap: () {})),
           ListTile(
             leading: const Icon(Icons.language),
-            title: const Text('Language'),
+            title: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'language', 'Language')),
             subtitle: Text(_selectedLanguage),
             onTap: _openLanguagePicker,
           ),

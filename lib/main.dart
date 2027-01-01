@@ -5,9 +5,9 @@ import 'models/settings_state.dart';
 import 'services/settings_store.dart';
 import 'models/app_settings.dart';
 import 'screens/home_screen.dart';
+import 'widgets/app_wallpaper.dart';
 
 const String _gabataSettingsStorageKey = 'gabata_settings_json';
-
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +15,7 @@ Future<void> main() async {
   final initialSettings = GabataSettings.fromJsonString(
     prefs.getString(_gabataSettingsStorageKey),
   );
- runApp(HabeshaGoldApp(initialSettings: initialSettings));
+  runApp(HabeshaGoldApp(initialSettings: initialSettings));
 }
 
 class HabeshaGoldApp extends StatelessWidget {
@@ -38,31 +38,33 @@ class HabeshaGoldApp extends StatelessWidget {
       onSurface: Colors.white,
     );
 
-   return ValueListenableBuilder<SettingsState>(
+    return ValueListenableBuilder<SettingsState>(
       valueListenable: SettingsStore.instance.state,
       builder: (context, settings, _) {
         return MaterialApp(
           title: 'Habesha Gold',
           debugShowCheckedModeBanner: false,
-       locale: settings.appLanguage.locale,
+          locale: settings.appLanguage.locale,
           localizationsDelegates: const [
             _FallbackMaterialLocalizationsDelegate(),
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (context, child) {
-        final direction = settings.appLanguage.isRtl
-            ? TextDirection.rtl
-            : TextDirection.ltr;
-        return Directionality(
-          textDirection: direction,
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
+            final direction = settings.appLanguage.isRtl
+                ? TextDirection.rtl
+                : TextDirection.ltr;
+            return Directionality(
+              textDirection: direction,
+              child: AppWallpaperLayer(
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
           theme: ThemeData(
             useMaterial3: true,
             colorScheme: colorScheme,
-            scaffoldBackgroundColor: _bgPlum,
+            scaffoldBackgroundColor: Colors.transparent,
             snackBarTheme: const SnackBarThemeData(
               backgroundColor: _surfacePlum,
               contentTextStyle: TextStyle(color: Colors.white),

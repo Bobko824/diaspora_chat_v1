@@ -80,11 +80,15 @@ Future<void> _retrySync() async {
       padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Text(
         title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textScaler: TextScaler.noScaling,
         style: const TextStyle(
           color: _gold,
           fontSize: 13,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.6,
+          decoration: TextDecoration.none,
         ),
       ),
     );
@@ -199,7 +203,7 @@ Widget _card(List<Widget> children) {
                               ),
                               subtitle: Text(
                                 item.label,
-                                style: const TextStyle(color: _muted),
+                                style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
                               ),
                               trailing: isSelected
                                   ? const Icon(Icons.check_circle, color: _gold)
@@ -224,9 +228,30 @@ Widget _card(List<Widget> children) {
   }
  @override
   Widget build(BuildContext context) {
-    return Container(
-      color: _bg,
-      child: ValueListenableBuilder<SettingsState>(
+    final canPop = Navigator.of(context).canPop();
+    return Scaffold(
+      backgroundColor: _bg,
+      appBar: canPop
+          ? AppBar(
+              backgroundColor: _bg,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              title: const Text(
+                'Settings',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            )
+          : null,
+      body: ValueListenableBuilder<SettingsState>(
         valueListenable: SettingsStore.instance.state,
         builder: (context, s, _) {
           final lang = s.appLanguage;
@@ -265,7 +290,7 @@ Widget _card(List<Widget> children) {
                               'settings_summary',
                               '${s.appLanguage.label} • ${s.goldBalance} gold',
                             ),
-                            style: const TextStyle(color: _muted),
+                            style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
                           ),
                         ],
                       ),
@@ -293,7 +318,7 @@ Widget _card(List<Widget> children) {
                   'discovery_mode_subtitle',
                   'Show your profile in discovery feeds',
                 ),
-                style: const TextStyle(color: _muted),
+                style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
               ),
             ),
             ListTile(
@@ -307,7 +332,7 @@ Widget _card(List<Widget> children) {
                   'region_filter_${s.regionFilter.toLowerCase()}',
                   s.regionFilter,
                 ),
-                style: const TextStyle(color: _muted),
+                style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
               ),
               trailing: DropdownButton<String>(
                 value: s.regionFilter,
@@ -335,7 +360,7 @@ Widget _card(List<Widget> children) {
                 'message_permission_${s.whoCanMessage.name}',
                 s.whoCanMessage.toString(),
               ),
-              style: const TextStyle(color: _muted),
+              style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
             ),
             trailing: SizedBox(width: 155, child: DropdownButton<MessagePermission>(
                     isExpanded: true,
@@ -405,7 +430,7 @@ Widget _card(List<Widget> children) {
                 'voice_note_codec_${s.voiceNoteCodec.name}',
                 s.voiceNoteCodec.toString(),
               ),
-              style: const TextStyle(color: _muted),
+              style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
             ),
                   trailing: DropdownButton<VoiceNoteCodec>(
                     value: s.voiceNoteCodec,
@@ -438,7 +463,7 @@ Widget _card(List<Widget> children) {
                   'media_cache_subtitle',
                   'Cached voice notes and photos',
                 ),
-                style: const TextStyle(color: _muted),
+                style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
               ),
              trailing: TextButton(
                 onPressed: () {
@@ -473,7 +498,7 @@ Widget _card(List<Widget> children) {
                   'light_mode_2g_subtitle',
                   'Optimize media and calls for low-bandwidth networks.',
                 ),
-                style: const TextStyle(color: _muted),
+                style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
               ),
             ),
             SwitchListTile(
@@ -496,7 +521,7 @@ Widget _card(List<Widget> children) {
                   'connection_status_summary',
                   '${s.connectionStatus} • ${s.pingMs} ms',
                 ),
-                style: const TextStyle(color: _muted),
+                style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
               ),
               trailing: FilledButton(
                 onPressed: _isSyncing ? null : _retrySync,
@@ -552,7 +577,7 @@ Widget _card(List<Widget> children) {
           ),
           subtitle: Text(
             '${lang.nativeLabel} · ${lang.label}',
-            style: const TextStyle(color: _muted),
+            style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
           ),
           trailing: const Icon(Icons.chevron_right, color: _gold),
           onTap: () => _showLanguagePicker(context, lang),
@@ -658,7 +683,7 @@ Widget _card(List<Widget> children) {
                 'safety_tips_gold_receipts',
                 'Safety tips and gold receipts',
               ),
-              style: const TextStyle(color: _muted),
+              style: const TextStyle(color: _muted, fontSize: 13, decoration: TextDecoration.none),
             ),
           ),
               ]),

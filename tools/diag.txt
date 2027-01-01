@@ -1,0 +1,78 @@
+﻿=== ASSETS ===
+assets\icon\86e08bf9-5891-40d5-88c9-99772da8e2af.png
+assets\images\coffee ceremony.jpeg
+assets\images\ethiopian_farm_couple_vertical.jpg
+assets\images\Gemini_Generated_Image_2c0f6fb65e59f15c.jpeg
+assets\images\Gemini_Generated_Image_31bf7e1447abb683.jpeg
+assets\images\Gemini_Generated_Image_6f96962cf5f64fb7.jpeg
+assets\images\Gemini_Generated_Image_e3d862f7744c8369.jpeg
+assets\images\Gemini_Generated_Image_e9f74d42dddbce39.jpeg
+assets\images\male_portrait_abel.jpg
+assets\images\male_portrait_dawit.jpg
+assets\images\male_portrait_nahom.jpg
+=== PUBSPEC PICKERS ===
+# of the product and file versions while build-number is used as the build suffix.
+image_picker: ^1.2.4
+# activated in the `analysis_options.yaml` file located at the root of your
+# package. See that file for information about deactivating specific lint
+# For information on the generic Dart part of this file, see the
+=== WALLPAPER REFS ===
+main.dart:8: import 'widgets/app_wallpaper.dart';
+main.dart:59: child: AppWallpaperLayer(
+app_copy.dart:76: 'chat_settings_wallpaper': 'Chat Settings / Wallpaper & Media',
+app_copy.dart:142: 'chat_settings_wallpaper': '\u12E8\u12CD\u12ED\u12ED\u1275 \u1245\u1295\u1265\u122E\u127D / \u120D\u1323\u134D \u12A5\u1293 \u121A\u12F2\u12EB',
+app_copy.dart:196: 'chat_settings_wallpaper': '\u1245\u1325\u12D5\u1273\u1275 \u12D5\u120B\u120D / \u12F5\u1215\u1228-\u1263\u12ED\u1273\u1295 \u121A\u12F5\u12EB\u1295',
+app_copy.dart:250: 'chat_settings_wallpaper': 'Qindaa\u2019ina Haasaa / Suuraa Duubaa & Miidiyaa',
+app_copy.dart:304: 'chat_settings_wallpaper': 'Dejinta Sheekada / Sawirka & Warbaahinta',
+app_copy.dart:358: 'chat_settings_wallpaper': '\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u062F\u0631\u062F\u0634\u0629 / \u0627\u0644\u062E\u0644\u0641\u064A\u0629 \u0648\u0627\u0644\u0648\u0633\u0627\u0626\u0637',
+=== CHAT LINES 995-1025 & MENU ===
+    final query = _chatSearchQuery.trim().toLowerCase();
+    final visibleMessages = query.isEmpty
+        ? _messages
+        : _messages
+            .where((m) => m.text.toLowerCase().contains(query))
+            .toList();
+    return Directionality(
+      textDirection:
+          widget.language.isRtl ? TextDirection.rtl : TextDirection.ltr,
+      child: AppWallpaperLayer(
+        assetPath: kChatPortraitWallpaperAsset,
+        child: Scaffold(
+        backgroundColor: _bgPlum,
+        appBar: _buildChatAppBar(context),
+        body: Column(
+          children: [
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+               itemCount: visibleMessages.length,
+              itemBuilder: (context, index) => _buildBubble(visibleMessages[index]),
+              ),
+            ),           
+            _buildComposer(),
+25: enum _ChatMenuAction {
+  settings,
+  wallpaperAndMedia,
+  searchInChat,
+  muteNotifications,
+  clearChat,
+  blockOrReport,
+  }
+  class HabeshaChatMember {
+  const HabeshaChatMember({
+  required this.id,
+888: child: PopupMenuButton<_ChatMenuAction>(
+  tooltip: 'More options',
+  color: const Color(0xFF28102B),
+  icon: const Icon(Icons.more_vert, color: Colors.white),
+  onSelected: _onChatMenuSelected,
+  itemBuilder: (context) => [
+  PopupMenuItem(value: _ChatMenuAction.settings, height: 48, child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'navSettings', 'Settings'), style: const TextStyle(color: Colors.white))),
+  PopupMenuItem(value: _ChatMenuAction.wallpaperAndMedia, height: 48, child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'chat_settings_wallpaper', 'Chat Settings / Wallpaper & Media'), style: const TextStyle(color: Colors.white))),
+  PopupMenuItem(value: _ChatMenuAction.searchInChat, height: 48, child: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'search_in_chat', 'Search in Chat'), style: const TextStyle(color: Colors.white))),
+  PopupMenuItem(
+  value: _ChatMenuAction.muteNotifications,

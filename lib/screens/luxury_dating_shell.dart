@@ -1,3 +1,4 @@
+import '../copy/app_copy.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
@@ -473,7 +474,7 @@ class LuxuryAssets {
       'assets/icon/86e08bf9-5891-40d5-88c9-99772da8e2af.png';
 
  static const List<String> memberPortraits = [
-  'assets/images/ethiopian_farm_couple_vertical.jpg',
+  'assets/images/Gemini_Generated_Image_2308878705bd5d2c.jpeg',
   ];
 
   static String portraitForIndex(int index) {
@@ -630,7 +631,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
       builder: (sheetCtx) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -732,6 +733,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
               ),
             ],
           ),
+          ),
         );
       },
     );
@@ -761,32 +763,39 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
         borderRadius: BorderRadius.circular(size * 0.28),
         border: Border.all(
           color: const Color(0xFFFF4D94).withValues(alpha: 0.55),
-          width: 1.3,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            member.isMale ? Icons.face_6_rounded : Icons.face_3_rounded,
-            color: const Color(0xFFFF85B8),
-            size: size * 0.36,
           ),
-          Text(
-            initials,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: (size * 0.22).clamp(9, 14),
-              fontWeight: FontWeight.w700,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.asset(
+            'assets/images/Gemini_Generated_Image_2c0f6fb65e59f15c.jpeg',
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            errorBuilder: (context, error, stackTrace) => Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    member.isMale ? Icons.face_6_rounded : Icons.face_3_rounded,
+                    color: const Color(0xFFFF85B8),
+                    size: size * 0.36,
+                  ),
+                  Text(
+                    initials,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: (size * 0.22).clamp(9, 14),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  void _startCall(DatingMember member, {required bool video}) {
+        );
+      }
+void _startCall(DatingMember member, {required bool video}) {
     _callTimer?.cancel();
     setState(() {
       _activeCallMember = member;
@@ -835,7 +844,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
       builder: (sheetCtx) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -987,6 +996,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
                 ),
               ),
             ],
+          ),
           ),
         );
       },
@@ -1559,8 +1569,8 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
               icon: Icons.notifications_none_rounded,
               onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('No new notifications'),
+                  SnackBar(
+                    content: Text(AppCopy.t(SettingsStore.instance.state.value.appLanguage, 'no_new_notifications', 'No new notifications')),
                     backgroundColor: kCardPlumLight,
                   ),
                 );
@@ -1621,7 +1631,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
   fit: StackFit.expand,
   children: [
     Image.asset(
-      'assets/images/ethiopian_farm_couple_vertical.jpg',
+      'assets/images/Gemini_Generated_Image_2c0f6fb65e59f15c.jpeg',
       fit: BoxFit.cover,
       alignment: Alignment.center,
     ),
@@ -1692,7 +1702,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
           data: ExploreCardData(
             title: _t('serious_daters'),
             countLabel: '5k',
-            assetPath: 'assets/images/ethiopian_farm_couple_vertical.jpg',
+            assetPath: 'assets/images/Gemini_Generated_Image_2308878705bd5d2c.jpeg',
             routeName: '/explore/serious',
           ),
           onTap: () => _openMemberProfile(seriousMember),
@@ -1707,7 +1717,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
                 data: ExploreCardData(
                   title: _t('free_tonight'),
                   countLabel: '15k',
-                  assetPath: 'assets/images/ethiopian_farm_couple_vertical.jpg',
+                  assetPath: 'assets/images/Gemini_Generated_Image_2c0f6fb65e59f15c.jpeg',
                   routeName: '/explore/tonight',
                 ),
                 onTap: () => _openMemberProfile(tonightMember),
@@ -1719,7 +1729,7 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
     data: ExploreCardData(
       title: _t('new_friend'),
       countLabel: '8k',
-      assetPath: 'assets/images/ethiopian_farm_couple_vertical.jpg',
+      assetPath: 'assets/images/Gemini_Generated_Image_31bf7e1447abb683.jpeg',
       routeName: '/explore/friends',
     ),
     onTap: () => _openMemberProfile(friendMember),
@@ -2865,3 +2875,4 @@ class _LuxuryDatingShellState extends State<LuxuryDatingShell> {
    ));
   }
 }
+
